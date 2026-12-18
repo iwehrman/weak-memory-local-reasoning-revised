@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation RepairedSeparation
   Assertions AssertionSemantics PersistentAssertions PersistentRules TemporalSafety
@@ -9,17 +10,17 @@ Import ListNotations.
     countermodel as associativity suffices. *)
 Theorem assertion_exchange_strong_spatial_left_model s :
   persistent_models two_processors s algebra_whole
-    (A.strong_temporal algebra_P (A.Spatial algebra_Q algebra_R)).
+    (historical_strong algebra_P (A.Spatial algebra_Q algebra_R)).
 Proof.
   eapply assertion_conjunction_mono with (kind := StrongKind);
     [intros t r H; exact H |apply assertion_strong_entails_spatial |apply assertion_strong_associativity_right_model].
 Qed.
 
 Theorem assertion_exchange_strong_spatial_left_refuted :
-  (forall p q, persistent_entails two_processors (A.strong_temporal p q) (A.Spatial p q)) /\
+  (forall p q, persistent_entails two_processors (historical_strong p q) (A.Spatial p q)) /\
   ~ persistent_entails two_processors
-    (A.strong_temporal algebra_P (A.Spatial algebra_Q algebra_R))
-    (A.Spatial (A.strong_temporal algebra_P algebra_Q) algebra_R).
+    (historical_strong algebra_P (A.Spatial algebra_Q algebra_R))
+    (A.Spatial (historical_strong algebra_P algebra_Q) algebra_R).
 Proof.
   split; [apply assertion_strong_entails_spatial |].
   intros H; apply (assertion_strong_associativity_left_spatial_not_model (fun _ => 0%Z)),H,
@@ -30,7 +31,7 @@ Qed.
     was minimized from the search candidate using the proved emp units. *)
 Theorem assertion_full_exchange_left_model s :
   persistent_models two_processors s algebra_whole
-    (A.strong_temporal (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R)).
+    (historical_strong (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R)).
 Proof.
   eapply assertion_conjunction_mono with (kind := StrongKind).
   - intros t r H; apply (proj2 (assertion_unit_spatial_right _ _ _ _)),H.
@@ -40,7 +41,7 @@ Qed.
 
 Theorem assertion_full_exchange_right_not_model s :
   ~ persistent_models two_processors s algebra_whole
-    (A.Spatial (A.strong_temporal algebra_P algebra_Q) (A.strong_temporal A.Emp algebra_R)).
+    (A.Spatial (historical_strong algebra_P algebra_Q) (historical_strong A.Emp algebra_R)).
 Proof.
   intros H; apply (assertion_strong_associativity_left_spatial_not_model s).
   eapply container_spatial_mono; [intros t r HP; exact HP | |exact H].
@@ -49,8 +50,8 @@ Qed.
 
 Corollary assertion_full_exchange_refuted :
   ~ persistent_entails two_processors
-    (A.strong_temporal (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R))
-    (A.Spatial (A.strong_temporal algebra_P algebra_Q) (A.strong_temporal A.Emp algebra_R)).
+    (historical_strong (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R))
+    (A.Spatial (historical_strong algebra_P algebra_Q) (historical_strong A.Emp algebra_R)).
 Proof.
   intros H; apply (assertion_full_exchange_right_not_model (fun _ => 0%Z)),H,assertion_full_exchange_left_model.
 Qed.

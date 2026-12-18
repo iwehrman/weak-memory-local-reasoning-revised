@@ -8,7 +8,7 @@ From WMLR Require Import Expressions Languages Machine Separation RepairedSepara
 Import ListNotations.
 
 Theorem owned_parallel_acquire_store_valid mode :
-  owned_valid two_processors mode acceptance_invariant
+  valid_in two_processors mode acceptance_invariant
     (A.Spatial A.Emp acceptance_private_pre)
     (C.Parallel acceptance_acquire (store_command 2%positive 3%positive 9%Z))
     (A.Spatial
@@ -26,7 +26,7 @@ Qed.
 (** Both finished-thread reductions retain the token and its cell as a
     spatial frame for the still-running private store. *)
 Theorem owned_parallel_finished_left_valid mode :
-  owned_valid two_processors mode acceptance_invariant
+  valid_in two_processors mode acceptance_invariant
     (A.Spatial acceptance_holder_pre acceptance_private_pre)
     (C.Parallel halt (store_command 2%positive 3%positive 9%Z))
     (A.Spatial acceptance_holder_pre acceptance_private_post).
@@ -37,7 +37,7 @@ Proof.
 Qed.
 
 Theorem owned_parallel_finished_right_valid mode :
-  owned_valid two_processors mode acceptance_invariant
+  valid_in two_processors mode acceptance_invariant
     (A.Spatial acceptance_private_pre acceptance_holder_pre)
     (C.Parallel (store_command 2%positive 3%positive 9%Z) halt)
     (A.Spatial acceptance_private_post acceptance_holder_pre).
@@ -110,7 +110,7 @@ Definition parallel_assigned x v := A.And A.Emp (A.Pure (BEq (EVar x) (EVal v)))
 
 Lemma owned_parallel_assignment_valid mode actor x v :
   two_processors actor ->
-  owned_valid two_processors mode acceptance_invariant A.Emp
+  valid_in two_processors mode acceptance_invariant A.Emp
     (parallel_assignment actor x v) (parallel_assigned x v).
 Proof.
   intros Hi s local HP n; destruct n; [exact I |]. intros later Hfuture.
@@ -132,7 +132,7 @@ Proof.
 Qed.
 
 Theorem owned_parallel_registers_valid mode :
-  owned_valid two_processors mode acceptance_invariant (A.Spatial A.Emp A.Emp)
+  valid_in two_processors mode acceptance_invariant (A.Spatial A.Emp A.Emp)
     (C.Parallel (parallel_assignment 1%positive 0 7%Z) (parallel_assignment 2%positive 1 9%Z))
     (A.Spatial (parallel_assigned 0 7%Z) (parallel_assigned 1 9%Z)).
 Proof.

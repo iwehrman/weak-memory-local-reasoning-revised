@@ -147,13 +147,14 @@ Proof.
   - intros i H; left; exact H.
 Qed.
 
-Lemma owned_enqueue_temporal_post active s local pre actor loc v (Hi : active actor) :
-  persistent_models active s local pre ->
+Lemma owned_enqueue_split active local actor loc v (Hi : active actor) :
   (forall other, other <> actor -> ~ buffer_domain (buffers (resource_memory active local) other) loc) ->
-  persistent_models active s (owned_enqueue_resource active local actor loc v Hi)
-    (A.Temporal pre (A.LeadsTo (EVal (Z.pos loc)) (EVal (Z.pos actor)) (EVal v))).
+  exists b : resource active,
+    repaired_temporal active (proj1_sig local) (proj1_sig b)
+      (proj1_sig (owned_enqueue_resource active local actor loc v Hi)) /\
+    write_atom active (Z.pos loc) (Z.pos actor) v (proj1_sig b).
 Proof.
-  intros HP Hforeign; exists local, (pending_write_resource active actor loc v Hi); split.
+  intros Hforeign; exists (pending_write_resource active actor loc v Hi); split.
   - assert (Hstable : stable_compatible active (resource_memory active local) (pending_write_memory actor loc v)).
     { split; [intros i _ H; exact H |]. split.
       - intros i _ address _ [w H]; discriminate.
@@ -168,6 +169,17 @@ Proof.
         unfold buffer_update; destruct (Pos.eq_dec i actor) as [-> |Hne]; [reflexivity |rewrite app_nil_r; reflexivity].
       * intros i; cbn; unfold no_blocked; tauto.
     + split; [intros i H; contradiction |]. intros i; cbn; unfold no_blocked; tauto.
-  - split; [exact HP |]. split; [exact Hi |left].
+  - split; [exact Hi |left].
     split; [intros; reflexivity |]. split; [intros; reflexivity |intros i H; contradiction].
+Qed.
+
+Lemma owned_enqueue_temporal_post active s local pre actor loc v (Hi : active actor) :
+  persistent_models active s local pre ->
+  (forall other, other <> actor -> ~ buffer_domain (buffers (resource_memory active local) other) loc) ->
+  persistent_models active s (owned_enqueue_resource active local actor loc v Hi)
+    (A.Temporal pre (A.LeadsTo (EVal (Z.pos loc)) (EVal (Z.pos actor)) (EVal v))).
+Proof.
+  intros HP Hforeign.
+  destruct (owned_enqueue_split active local actor loc v Hi Hforeign) as (b & T & W).
+  exists local,b. exact (conj T (conj HP W)).
 Qed.

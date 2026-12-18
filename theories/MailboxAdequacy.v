@@ -111,7 +111,7 @@ Proof.
   - split; [intros; reflexivity |split; [intros i; apply interleaves_app |intros i; cbn; unfold no_blocked; tauto]].
 Qed.
 
-Theorem mailbox_framed_derived items foreign : owned_derivation mailbox_active (nl_pool (mailbox_locks items)) DisjointMode
+Theorem mailbox_framed_derived items foreign : owned_derivation mailbox_active (nl_pool (mailbox_locks items))
   (A.Spatial (mailbox_foreign foreign) (cell_family (zero_items items))) (mailbox_program items)
   (A.Spatial (mailbox_foreign foreign) (cell_family items)).
 Proof. apply OwnedFrameSP; [apply mailbox_parallel_derived |intros x HM HF; exact HF]. Qed.
@@ -134,7 +134,7 @@ Proof.
   { apply mailbox_initial_split; cbn in H1,H2; intuition congruence. }
   assert (Hfree : lock_free (mailbox_initial items foreign)) by (intros i H; exact H).
   destruct (owned_derivation_adequacy mailbox_active (nl_pool (mailbox_locks items))
-    (mailbox_pool_fragment items) mailbox_two_active DisjointMode _ _ _ (mailbox_framed_derived items foreign)
+    (mailbox_pool_fragment items) mailbox_two_active _ _ _ (mailbox_framed_derived items foreign)
     n s _ last t final (mailbox_local_resource items foreign) mailbox_pool_memory
     (mailbox_local_models s items foreign Hitems HF) (mailbox_pool_initial_models s items) Hfree HS HR)
     as [Hsafe Hdone].

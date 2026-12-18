@@ -85,11 +85,11 @@ Theorem owned_execution_empty_frame active mode invariant n command s whole last
   invariant_fragment invariant -> execution active n command s whole last t final ->
   forall local pool frame phase post,
   empty_atom (proj1_sig frame) ->
-  owned_safe active mode invariant (S n) command s local post ->
+  safe_in active mode invariant (S n) command s local post ->
   owned_environment active mode invariant s local pool frame whole phase ->
   exists local' pool' phase',
     owned_environment active mode invariant t local' pool' frame final phase' /\
-    owned_safe active mode invariant 1 last t local' post.
+    safe_in active mode invariant 1 last t local' post.
 Proof.
   intros Hfragment Hrun; induction Hrun; intros local pool frame phase post Hempty Hsafe Henv.
   - exists local, pool, phase; auto.
@@ -142,9 +142,9 @@ Qed.
 (** Client-facing partial correctness. The two-processor scope is explicit
     here, not a global axiom or a constraint in the resource universe. There
     is no mode-specific disjointness/frame premise. *)
-Theorem owned_valid_adequacy active mode invariant pre command post n s whole last t final local pool :
+Theorem valid_in_adequacy active mode invariant pre command post n s whole last t final local pool :
   two_active_processors active -> invariant_fragment invariant ->
-  owned_valid active mode invariant pre command post ->
+  valid_in active mode invariant pre command post ->
   persistent_models active s local pre ->
   persistent_full_satisfies active s pool invariant -> lock_free whole ->
   memory_spatial pool (resource_memory active local) whole ->
@@ -176,3 +176,18 @@ Proof.
     + eapply owned_safe_terminal; eassumption.
     + eapply owned_final_ownership; eassumption.
 Qed.
+
+Theorem owned_valid_adequacy active invariant pre command post n s whole last t final local pool :
+  two_active_processors active -> invariant_fragment invariant ->
+  owned_valid active invariant pre command post ->
+  persistent_models active s local pre ->
+  persistent_full_satisfies active s pool invariant -> lock_free whole ->
+  memory_spatial pool (resource_memory active local) whole ->
+  execution active n command s whole last t final ->
+  ~ abort active last (State t final) /\
+  (terminal last -> exists local' pool',
+    memory_spatial pool' (resource_memory active local') final /\
+    persistent_models active t local' post /\
+    ((lock_free final /\ persistent_full_satisfies active t pool' invariant) \/
+      exists owner, lock_held active (resource_memory active local') owner /\ pool' = empty_memory)).
+Proof. apply (valid_in_adequacy active DisjointMode). Qed.

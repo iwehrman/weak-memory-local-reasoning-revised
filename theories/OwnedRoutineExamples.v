@@ -21,7 +21,7 @@ Proof.
 Qed.
 
 Theorem owned_capture_assignment_valid mode :
-  owned_valid two_processors mode acceptance_invariant (assertion_subst 0 (EVar 1) capture_post)
+  valid_in two_processors mode acceptance_invariant (assertion_subst 0 (EVar 1) capture_post)
     (C.Prim (C.Common (S.Assign 0 (EVar 1))) (EVal 1%Z)) capture_post.
 Proof. apply owned_assignment_valid; intros H; contradiction. Qed.
 
@@ -29,7 +29,7 @@ Definition routine_fence := C.Prim (C.Common S.Fence) (EVal 2%Z).
 Definition routine_fence_after := flush_write acceptance_initial 2%positive 3%positive 17%Z [].
 
 Theorem owned_pending_fence_valid mode :
-  owned_valid two_processors mode acceptance_invariant checkpoint_foreign_write routine_fence
+  valid_in two_processors mode acceptance_invariant checkpoint_foreign_write routine_fence
     (A.Temporal checkpoint_foreign_write (A.Barrier (EVal 2%Z))).
 Proof. apply owned_fence_general_valid. Qed.
 

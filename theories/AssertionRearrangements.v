@@ -31,14 +31,9 @@ Qed.
 
 Lemma assert_derive_strong_emp_right active direction p :
   assertion_derivation active
-    (assertion_source direction (A.strong_temporal p A.Emp) p)
-    (assertion_target direction (A.strong_temporal p A.Emp) p).
-Proof.
-  destruct direction; cbn [assertion_source assertion_target A.strong_temporal].
-  - eapply AssertTrans; [apply AssertAndLeft |apply (AssertUnitRight active SepSpatial Forward)].
-  - apply AssertAndIntro;
-      [apply (AssertUnitRight active SepSpatial Backward) |apply (AssertUnitRight active SepTemporal Backward)].
-Qed.
+    (assertion_source direction (A.Strong p A.Emp) p)
+    (assertion_target direction (A.Strong p A.Emp) p).
+Proof. apply (AssertUnitRight active SepStrong direction). Qed.
 
 Lemma assert_derive_spatial_swap active p q r :
   assertion_derivation active (A.Spatial p (A.Spatial q r)) (A.Spatial (A.Spatial p r) q).
@@ -63,6 +58,24 @@ Proof.
     eapply AssertTrans; [apply AssertSpatialComm |apply (AssertLockRight active Backward)].
   - eapply AssertTrans; [apply (AssertAssociative active SepTemporal Backward) |].
     eapply AssertTrans; [apply (AssertLockRight active Forward) |apply AssertSpatialComm].
+Qed.
+
+(** Reconstruct the old guarded equivalence. Only the spatial-to-temporal
+    direction needs a cell-specific rule, since cells have no pending writes. *)
+Lemma AssertCellsSeparate active direction address other old next :
+  let d := A.Pure (BNot (BEq address other)) in
+  let p := writer_points_to address old in
+  let q := writer_points_to other next in
+  assertion_derivation active
+    (A.And d (assertion_source direction (A.Temporal p q) (A.Spatial p q)))
+    (A.And d (assertion_target direction (A.Temporal p q) (A.Spatial p q))).
+Proof.
+  intros d p q. apply AssertAndIntro; [apply AssertAndLeft |]. destruct direction.
+  - eapply AssertTrans with (q := A.Strong p q); [|apply AssertStrongSpatial].
+    eapply AssertTrans; [|apply (AssertStrongIntro active p q (inequalities [address] [other]));
+      apply GuardBoth; apply AddrCell].
+    apply AssertAndIntro; [apply AssertAndIntro; [apply AssertAndLeft |apply AssertTrue] |apply AssertAndRight].
+  - eapply AssertTrans; [apply AssertAndRight |apply AssertCellsTemporal].
 Qed.
 
 (** A convenient specialization of the guarded cell rule. Its only

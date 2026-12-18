@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation StableCompatibility RepairedSeparation
   Assertions AssertionSemantics ConcreteAssertions PersistentAssertions PersistentRules
@@ -47,7 +48,7 @@ Qed.
 
 Theorem assertion_exchange_strong_temporal_left_model s :
   persistent_models two_processors s exchange_temporal_whole
-    (A.strong_temporal algebra_P (A.Temporal exchange_temporal_Q exchange_temporal_R)).
+    (historical_strong algebra_P (A.Temporal exchange_temporal_Q exchange_temporal_R)).
 Proof.
   split.
   - exists algebra_whole,exchange_temporal_token; split; [apply exchange_temporal_spatial |].
@@ -59,11 +60,11 @@ Qed.
 
 Theorem assertion_exchange_strong_temporal_left_not_model s :
   ~ persistent_models two_processors s exchange_temporal_whole
-    (A.Temporal (A.strong_temporal algebra_P exchange_temporal_Q) exchange_temporal_R).
+    (A.Temporal (historical_strong algebra_P exchange_temporal_Q) exchange_temporal_R).
 Proof.
   intros (a & b & Htm & Hinner & [HB |HL]).
   - assert (E : buffers (resource_memory two_processors exchange_temporal_whole) 1%positive = []).
-    { eapply assertion_barrier_suffix_buffer with (p := A.strong_temporal algebra_P exchange_temporal_Q);
+    { eapply assertion_barrier_suffix_buffer with (p := historical_strong algebra_P exchange_temporal_Q);
         [left; reflexivity |exists a,b; auto]. }
     discriminate.
   - destruct HL as [Hbh [Hbb [Hi Hbheld]]].
@@ -88,10 +89,10 @@ Proof.
 Qed.
 
 Theorem assertion_small_exchange_strong_temporal_left_refuted :
-  (forall p q, persistent_entails two_processors (A.strong_temporal p q) (A.Temporal p q)) /\
+  (forall p q, persistent_entails two_processors (historical_strong p q) (A.Temporal p q)) /\
   ~ persistent_entails two_processors
-    (A.strong_temporal algebra_P (A.Temporal exchange_temporal_Q exchange_temporal_R))
-    (A.Temporal (A.strong_temporal algebra_P exchange_temporal_Q) exchange_temporal_R).
+    (historical_strong algebra_P (A.Temporal exchange_temporal_Q exchange_temporal_R))
+    (A.Temporal (historical_strong algebra_P exchange_temporal_Q) exchange_temporal_R).
 Proof.
   split; [apply assertion_strong_entails_temporal |].
   intros H; apply (assertion_exchange_strong_temporal_left_not_model (fun _ => 0%Z)),H,

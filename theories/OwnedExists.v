@@ -7,8 +7,8 @@ Import ListNotations.
     of the witness. No restriction is imposed on occurrences in the precondition. *)
 Theorem owned_exists_valid active mode invariant pre command post x :
   ~ In x (A.fv invariant) -> ~ In x (C.fv command) -> ~ In x (A.fv post) ->
-  owned_valid active mode invariant pre command post ->
-  owned_valid active mode invariant (A.Exists x pre) command post.
+  valid_in active mode invariant pre command post ->
+  valid_in active mode invariant (A.Exists x pre) command post.
 Proof.
   intros HJ HC HQ Hvalid s local [v HP] n.
   eapply owned_safe_stack_agrees with (s := update s x v)

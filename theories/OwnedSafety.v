@@ -5,9 +5,8 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
   TemporalSafety InvariantFragment FlushAttribution LockRepresentation.
 Import ListNotations.
 
-(** The single target approved at checkpoint 5. This replaces the separated
-    protected/private development path; earlier predicates keep their meanings.
-    No processor-domain assumption is built into resources or safety. *)
+(** No processor-domain assumption is built into resources or safety.
+    The mode parameter is internal to the environment and framing proofs. *)
 Definition two_active_processors (active : processor_domain) : Prop :=
   exists first second, active first /\ active second /\ first <> second.
 
@@ -72,7 +71,7 @@ Record owned_update active action phase phase' (local : resource active)
     program successor retains the exact input frame, not an arbitrary future.
     Closure quantifies over the existing full generalized-future relation,
     including mark-only steps and locally enabled but externally blocked flushes. *)
-Fixpoint owned_safe active mode invariant n command s (local : resource active) post : Prop :=
+Fixpoint safe_in active mode invariant n command s (local : resource active) post : Prop :=
   match n with
   | O => True
   | S remaining => forall future_local, resource_future active local future_local ->
@@ -85,17 +84,22 @@ Fixpoint owned_safe active mode invariant n command s (local : resource active) 
           exists local' pool' phase',
             owned_environment active mode invariant t local' pool' frame whole' phase' /\
             owned_update active action phase phase' future_local pool local' pool' /\
-            owned_safe active mode invariant remaining next t local' post))
+            safe_in active mode invariant remaining next t local' post))
   end.
 
-Definition owned_valid active mode invariant pre command post : Prop :=
+Definition valid_in active mode invariant pre command post : Prop :=
   forall s (local : resource active), persistent_models active s local pre ->
-    forall n, owned_safe active mode invariant n command s local post.
+    forall n, safe_in active mode invariant n command s local post.
+
+(** The public logic quantifies over disjoint external resources.
+    The framing lemmas use the parameterized definitions internally. *)
+Definition owned_safe active := safe_in active DisjointMode.
+Definition owned_valid active := valid_in active DisjointMode.
 
 Theorem owned_safe_future active mode invariant n command s local later post :
   resource_future active local later ->
-  owned_safe active mode invariant n command s local post ->
-  owned_safe active mode invariant n command s later post.
+  safe_in active mode invariant n command s local post ->
+  safe_in active mode invariant n command s later post.
 Proof.
   destruct n; [intros; exact I |].
   intros Hfuture Hsafe last Hlast; apply Hsafe.
@@ -103,8 +107,8 @@ Proof.
 Qed.
 
 Lemma owned_safe_weaken_one active mode invariant n command s local post :
-  owned_safe active mode invariant (S n) command s local post ->
-  owned_safe active mode invariant n command s local post.
+  safe_in active mode invariant (S n) command s local post ->
+  safe_in active mode invariant n command s local post.
 Proof.
   revert command s local; induction n; intros command s local Hsafe; [exact I |].
   intros later Hfuture; destruct (Hsafe later Hfuture) as [Hdone Henvs].
@@ -117,20 +121,20 @@ Proof.
 Qed.
 
 Theorem owned_safe_index_mono active mode invariant n m command s local post :
-  n <= m -> owned_safe active mode invariant m command s local post ->
-  owned_safe active mode invariant n command s local post.
+  n <= m -> safe_in active mode invariant m command s local post ->
+  safe_in active mode invariant n command s local post.
 Proof.
   intros Hle; induction Hle; intros Hsafe; [exact Hsafe |].
   apply IHHle, owned_safe_weaken_one, Hsafe.
 Qed.
 
 Lemma owned_safe_terminal active mode invariant n command s local post :
-  owned_safe active mode invariant (S n) command s local post ->
+  safe_in active mode invariant (S n) command s local post ->
   terminal command -> persistent_models active s local post.
 Proof. intros Hsafe; exact (proj1 (Hsafe local (GeneralizedRefl _ _))). Qed.
 
 Lemma owned_safe_no_abort active mode invariant n command s local post pool frame whole phase :
-  owned_safe active mode invariant (S n) command s local post ->
+  safe_in active mode invariant (S n) command s local post ->
   owned_environment active mode invariant s local pool frame whole phase ->
   ~ abort active command (State s whole).
 Proof.
@@ -139,13 +143,13 @@ Qed.
 
 Lemma owned_safe_program_step active mode invariant n command s local post pool frame whole phase
     action next t whole' :
-  owned_safe active mode invariant (S n) command s local post ->
+  safe_in active mode invariant (S n) command s local post ->
   owned_environment active mode invariant s local pool frame whole phase ->
   program_step active action command (State s whole) next (State t whole') ->
   exists local' pool' phase',
     owned_environment active mode invariant t local' pool' frame whole' phase' /\
     owned_update active action phase phase' local pool local' pool' /\
-    owned_safe active mode invariant n next t local' post.
+    safe_in active mode invariant n next t local' post.
 Proof.
   intros Hsafe Henv; exact (proj2 (proj2 (Hsafe local (GeneralizedRefl _ _)) _ _ _ _ Henv)
     action next t whole').
@@ -154,8 +158,8 @@ Qed.
 Theorem owned_safe_mark_extension active mode invariant n command s local later post :
   resource_memory active later = resource_memory active local ->
   (forall i, complete (proj1_sig local) i -> complete (proj1_sig later) i) ->
-  owned_safe active mode invariant n command s local post ->
-  owned_safe active mode invariant n command s later post.
+  safe_in active mode invariant n command s local post ->
+  safe_in active mode invariant n command s later post.
 Proof.
   intros Ememory Hmarks Hsafe; apply (owned_safe_future _ _ _ _ _ _ local later post); [|exact Hsafe].
   destruct local as [[before oldmarks] Hbefore], later as [[after newmarks] Hafter].

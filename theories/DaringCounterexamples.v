@@ -7,6 +7,7 @@ From WMLR Require Import Expressions Languages Machine BufferRelations OrderedBu
   OwnedAssertionRules OwnedClientRules OwnedContainerEntailments OwnedContainerTrace
   StrongTemporalCounterexample AssertionDerivation AssertionSoundness AssertionDerivedRules AssertionRearrangements
   AssertionCellAlgebra AssertionClientRules OwnershipProtocol DaringExtension.
+From WMLR Require Import OwnedOverlapProjection.
 Import ListNotations.
 
 Definition daring_cell := writer_points_to (EVal 2%Z) (EVal 0%Z).
@@ -53,8 +54,8 @@ Proof.
     |eapply daring_held_domain; exact HH].
 Qed.
 
-Lemma daring_load_false_pre mode post :
-  owned_derivation two_processors A.Emp mode (A.Pure BFalse) daring_load post.
+Lemma daring_load_false_pre post :
+  owned_derivation two_processors A.Emp (A.Pure BFalse) daring_load post.
 Proof.
   eapply OwnedConsequence with
     (pre' := A.Spatial (A.Pure BFalse) daring_cell)
@@ -66,8 +67,8 @@ Proof.
   - intros s r (a & b & Hsp & Hfalse & Hpost); discriminate Hfalse.
 Qed.
 
-Lemma daring_acquire_store_derivation mode :
-  owned_derivation two_processors daring_cell mode A.Emp
+Lemma daring_acquire_store_derivation :
+  owned_derivation two_processors daring_cell A.Emp
     (C.Seq acceptance_acquire daring_store) daring_held.
 Proof.
   eapply OwnedSequence with (middle := A.Spatial daring_token daring_cell).
@@ -77,8 +78,8 @@ Proof.
   - apply OwnedFrameSP; [apply owned_derive_store_cell |intros x H; contradiction].
 Qed.
 
-Theorem daring_load_extended_bad_derivation mode :
-  daring_load_extension two_processors daring_cell mode A.Emp daring_program daring_zero.
+Theorem daring_load_extended_bad_derivation :
+  daring_load_extension two_processors daring_cell A.Emp daring_program daring_zero.
 Proof.
   eapply DaringConsequence with (post' := A.And daring_held daring_zero);
     [intros s r H; exact H | |intros s r [_ HQ]; exact HQ].
@@ -114,9 +115,9 @@ Proof.
     apply PrimitiveLoad; [left; reflexivity |change (~ (two_processors 1%positive /\ 1%positive <> 1%positive)); tauto |reflexivity].
 Qed.
 
-Theorem daring_load_extension_breaks_adequacy mode :
+Theorem daring_load_extension_breaks_adequacy :
   invariant_fragment daring_cell /\ two_active_processors two_processors /\
-  daring_load_extension two_processors daring_cell mode A.Emp daring_program daring_zero /\
+  daring_load_extension two_processors daring_cell A.Emp daring_program daring_zero /\
   persistent_models two_processors initial_registers (bare_resource two_processors) A.Emp /\
   persistent_full_satisfies two_processors initial_registers daring_pool daring_cell /\
   lock_free daring_pool /\
@@ -137,8 +138,8 @@ Qed.
 
 (** N2: the premise is an inhabited, ordinary LOAD-ANY derivation.
     Its postcondition is exactly J * Q, as required by DARING-LOAD. *)
-Lemma daring_load_honest_premise_derivation mode :
-  owned_derivation two_processors A.Emp mode (A.Spatial daring_cell A.Emp)
+Lemma daring_load_honest_premise_derivation :
+  owned_derivation two_processors A.Emp (A.Spatial daring_cell A.Emp)
     daring_load (A.Spatial daring_cell daring_zero).
 Proof.
   eapply OwnedConsequence with (pre' := daring_cell) (post' := A.And daring_cell daring_zero).
@@ -171,7 +172,7 @@ Proof.
 Qed.
 
 Theorem daring_load_honest_conclusion_invalid mode :
-  ~ owned_valid two_processors mode daring_cell A.Emp daring_load daring_zero.
+  ~ valid_in two_processors mode daring_cell A.Emp daring_load daring_zero.
 Proof.
   intros Hvalid.
   assert (HE : persistent_models two_processors initial_registers (bare_resource two_processors) A.Emp).
@@ -184,15 +185,16 @@ Proof.
 Qed.
 
 Theorem daring_load_honest_counterexample mode :
-  owned_derivation two_processors A.Emp mode (A.Spatial daring_cell A.Emp)
+  owned_derivation two_processors A.Emp (A.Spatial daring_cell A.Emp)
     daring_load (A.Spatial daring_cell daring_zero) /\
-  owned_valid two_processors mode A.Emp (A.Spatial daring_cell A.Emp)
+  valid_in two_processors mode A.Emp (A.Spatial daring_cell A.Emp)
     daring_load (A.Spatial daring_cell daring_zero) /\
   (exists r, persistent_models two_processors initial_registers r (A.Spatial daring_cell A.Emp)) /\
-  ~ owned_valid two_processors mode daring_cell A.Emp daring_load daring_zero.
+  ~ valid_in two_processors mode daring_cell A.Emp daring_load daring_zero.
 Proof.
   split; [apply daring_load_honest_premise_derivation |]. split.
-  - apply owned_calculus_sound; [constructor |apply acceptance_two_active |apply daring_load_honest_premise_derivation].
+  - destruct mode; [apply owned_valid_disjoint_overlap; [exact I |] |].
+    all: apply owned_calculus_sound; [constructor |apply acceptance_two_active |apply daring_load_honest_premise_derivation].
   - split; [|apply daring_load_honest_conclusion_invalid].
     exists (acceptance_cell 2%positive 0%Z 1%positive (or_introl eq_refl));
     apply persistent_spatial_emp_right, acceptance_cell_models.
@@ -218,8 +220,8 @@ Proof.
     discriminate Hfalse.
 Qed.
 
-Lemma daring_store_honest_premise_derivation mode :
-  owned_derivation two_processors A.Emp mode (A.Spatial daring_swap_invariant daring_other)
+Lemma daring_store_honest_premise_derivation :
+  owned_derivation two_processors A.Emp (A.Spatial daring_swap_invariant daring_other)
     daring_store (A.Spatial daring_swap_invariant daring_history).
 Proof.
   eapply OwnedConsequence; [apply daring_swap_pre | |].
@@ -274,7 +276,7 @@ Proof.
 Qed.
 
 Theorem daring_store_honest_conclusion_invalid mode :
-  ~ owned_valid two_processors mode daring_swap_invariant daring_other daring_store daring_history.
+  ~ valid_in two_processors mode daring_swap_invariant daring_other daring_store daring_history.
 Proof.
   intros Hvalid.
   destruct (owned_safe_program_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -286,15 +288,16 @@ Qed.
 
 Theorem daring_store_honest_counterexample mode :
   invariant_fragment daring_swap_invariant /\
-  owned_derivation two_processors A.Emp mode (A.Spatial daring_swap_invariant daring_other)
+  owned_derivation two_processors A.Emp (A.Spatial daring_swap_invariant daring_other)
     daring_store (A.Spatial daring_swap_invariant daring_history) /\
-  owned_valid two_processors mode A.Emp (A.Spatial daring_swap_invariant daring_other)
+  valid_in two_processors mode A.Emp (A.Spatial daring_swap_invariant daring_other)
     daring_store (A.Spatial daring_swap_invariant daring_history) /\
   (exists r, persistent_models two_processors initial_registers r (A.Spatial daring_swap_invariant daring_other)) /\
-  ~ owned_valid two_processors mode daring_swap_invariant daring_other daring_store daring_history.
+  ~ valid_in two_processors mode daring_swap_invariant daring_other daring_store daring_history.
 Proof.
   split; [constructor; constructor |]. split; [apply daring_store_honest_premise_derivation |]. split.
-  - apply owned_calculus_sound; [constructor |apply acceptance_two_active |apply daring_store_honest_premise_derivation].
+  - destruct mode; [apply owned_valid_disjoint_overlap; [exact I |] |].
+    all: apply owned_calculus_sound; [constructor |apply acceptance_two_active |apply daring_store_honest_premise_derivation].
   - split; [|apply daring_store_honest_conclusion_invalid].
     assert (Hsp : spatial (proj1_sig (acceptance_cell 2%positive 0%Z 1%positive (or_introl eq_refl)))
       (proj1_sig daring_private) (Generalized daring_pair (fun i => i = 1%positive))).

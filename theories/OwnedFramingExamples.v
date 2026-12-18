@@ -10,7 +10,7 @@ Import ListNotations.
     The existing initial witness and release step make its precondition
     inhabited and its command enabled; no change to the negative theorem. *)
 Theorem owned_counterexample_spatial_frame_valid :
-  owned_valid two_processors DisjointMode stm_cell (A.Spatial stm_frame stm_pre)
+  owned_valid two_processors stm_cell (A.Spatial stm_frame stm_pre)
     acceptance_release (A.Spatial stm_frame stm_post).
 Proof.
   apply owned_spatial_frame_valid; [apply stm_unframed_release_valid |].
@@ -20,7 +20,7 @@ Qed.
 (** A retained lock token and protected cell can be inside the spatial
     assertion frame while the other processor stores to its private cell. *)
 Theorem owned_holder_spatial_store_valid mode :
-  owned_valid two_processors mode acceptance_invariant
+  valid_in two_processors mode acceptance_invariant
     (A.Spatial acceptance_holder_pre acceptance_private_pre)
     (store_command 2%positive 3%positive 9%Z)
     (A.Spatial acceptance_holder_pre acceptance_private_post).
@@ -32,7 +32,7 @@ Qed.
 (** Genuine pending history is allowed before acquisition. Only the
     acquiring processor earns a barrier, even though the pool was full. *)
 Theorem owned_pending_temporal_lock_valid :
-  owned_valid two_processors OverlapMode acceptance_invariant
+  valid_in two_processors OverlapMode acceptance_invariant
     (A.Temporal checkpoint_foreign_write A.Emp) acceptance_acquire
     (A.Temporal checkpoint_foreign_write
       (A.Temporal (A.Spatial (A.Lock (EVal 1%Z)) acceptance_invariant) (A.Barrier (EVal 1%Z)))).

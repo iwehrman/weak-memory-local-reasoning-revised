@@ -6,7 +6,7 @@ From WMLR Require Import Expressions Languages Machine OperationalSemantics Asse
 Import ListNotations.
 
 Theorem mp_sender_derived active t r :
-  owned_derivation active (mp_invariant t r) DisjointMode (mp_token t) mp_sender A.Emp.
+  owned_derivation active (mp_invariant t r) (mp_token t) mp_sender A.Emp.
 Proof.
   eapply OwnedSequence with (middle := mp_held 1%positive (A.Spatial (mp_data 0%Z) (mp_token t))).
   - eapply owned_assertion_consequence;
@@ -19,7 +19,7 @@ Proof.
 Qed.
 
 Lemma mp_load_held_derived active t r tail v : ~ In 0 (A.fv tail) ->
-  owned_derivation active (mp_invariant t r) DisjointMode (mp_held 2%positive (A.Spatial (mp_data v) tail))
+  owned_derivation active (mp_invariant t r) (mp_held 2%positive (A.Spatial (mp_data v) tail))
     mp_load (A.And (mp_held 2%positive (A.Spatial (mp_data v) tail)) (A.Pure (mp_guard v))).
 Proof.
   intros Htail; eapply owned_assertion_consequence.
@@ -31,7 +31,7 @@ Proof.
 Qed.
 
 Lemma mp_load_cases_derived active t r :
-  owned_derivation active (mp_invariant t r) DisjointMode (mp_load_cases t r) mp_load (mp_read_cases t r).
+  owned_derivation active (mp_invariant t r) (mp_load_cases t r) mp_load (mp_read_cases t r).
 Proof.
   apply OwnedDisjunction.
   - eapply owned_assertion_consequence; [apply AssertRefl |apply mp_load_held_derived |apply AssertOrLeft].
@@ -41,7 +41,7 @@ Proof.
 Qed.
 
 Lemma mp_release_cases_derived active t r :
-  owned_derivation active (mp_invariant t r) DisjointMode (mp_read_cases t r)
+  owned_derivation active (mp_invariant t r) (mp_read_cases t r)
     (mp_release 2%positive) (mp_received r 1%Z).
 Proof.
   apply OwnedDisjunction.
@@ -52,7 +52,7 @@ Proof.
 Qed.
 
 Lemma mp_tail_derived active t r :
-  owned_derivation active (mp_invariant t r) DisjointMode (mp_received r 1%Z) mp_tail (mp_received r 2%Z).
+  owned_derivation active (mp_invariant t r) (mp_received r 1%Z) mp_tail (mp_received r 2%Z).
 Proof.
   apply OwnedChoice.
   - eapply OwnedSequence.
@@ -65,7 +65,7 @@ Proof.
 Qed.
 
 Theorem mp_receiver_derived active t r :
-  owned_derivation active (mp_invariant t r) DisjointMode (mp_token r) mp_receiver (mp_received r 2%Z).
+  owned_derivation active (mp_invariant t r) (mp_token r) mp_receiver (mp_received r 2%Z).
 Proof.
   eapply OwnedSequence with (middle := mp_load_cases t r).
   - eapply owned_assertion_consequence;
@@ -76,7 +76,7 @@ Proof.
 Qed.
 
 Theorem mp_parallel_derived active t r :
-  owned_derivation active (mp_invariant t r) DisjointMode (A.Spatial (mp_token t) (mp_token r))
+  owned_derivation active (mp_invariant t r) (A.Spatial (mp_token t) (mp_token r))
     mp_program (mp_received r 2%Z).
 Proof.
   eapply owned_assertion_consequence; [apply AssertRefl | |apply (AssertUnitLeft active SepSpatial Forward)].

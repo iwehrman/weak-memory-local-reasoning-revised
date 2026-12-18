@@ -12,7 +12,7 @@ Lemma owned_share_overlap_preserves_invariant active invariant n command next s 
   lock_free (resource_memory active local) ->
   spatial (proj1_sig retained) (proj1_sig local) (proj1_sig big) ->
   memory_repaired active (resource_memory active frame) (resource_memory active big) whole ->
-  owned_safe active OverlapMode invariant (S n) command s local post ->
+  safe_in active OverlapMode invariant (S n) command s local post ->
   program_step active action command (State s whole) next (State t whole') ->
   (match action with AcquireAction _ | ReleaseAction _ => False | _ => True end) ->
   persistent_models active t retained invariant.

@@ -24,20 +24,22 @@ def release_family():
             yield EMPTY, r, p, POOLS[0]
 
 
-def search(mode):
+def search(mode, right=False):
+    def framed(r, p):
+        return common(p, r) if right else common(r, p)
     counts = Counter()
     for family, inputs in (("focused", overlapping_family()), ("release", release_family()), ("sample", sampled_family())):
         for f, r, p, pool in inputs:
             counts[family + "_inputs"] += 1
             compose.cache_clear()
             futures.cache_clear()
-            for local in common( r, p):
+            for local in framed(r, p):
                 # Every immediate local future must have a future split.
                 immediate = [replace(local, marks=local.marks | (1 << i)) for i in range(2)]
                 immediate += [w for i in range(2) if (w := flushed(local, i)) is not None]
                 for later in immediate:
                     counts["local_future_checks"] += 1
-                    if not any(later in common( rr, pp) for rr in futures(r) for pp in futures(p)):
+                    if not any(later in framed(rr, pp) for rr in futures(r) for pp in futures(p)):
                         return dict(counts=counts, counterexample=dict(reason="future split", retained=asdict(r), local=asdict(p), after=asdict(later)))
                 for combined in compose("ov", f, local):
                     for world in compose("sp", pool, combined):
@@ -49,6 +51,8 @@ def search(mode):
                             return dict(counts=counts, counterexample=dict(reason="unframe", frame=asdict(f), retained=asdict(r), local=asdict(p)))
                         for grouped in groups:
                             for action, actor, after in actions(world):
+                                if right and action == "store":
+                                    continue
                                 counts["steps_" + action] += 1
                                 for pp, returned in residuals(grouped, p, pool, world, after, action, actor):
                                     if not matches(returned, grouped, pp, after, mode):
@@ -56,7 +60,7 @@ def search(mode):
                                     counts["successors_" + action] += 1
                                     found = any(matches(returned, f, big, after, mode) and
                                         update_ok(local, big, pool, returned, phase(world), phase(after), action, actor)
-                                        for big in common( r, pp))
+                                        for big in framed(r, pp))
                                     if not found:
                                         return dict(counts=counts, counterexample=dict(reason="reframe", action=action,
                                             actor=actor, frame=asdict(f), retained=asdict(r), local=asdict(p),

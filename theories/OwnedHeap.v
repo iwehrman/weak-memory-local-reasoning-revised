@@ -64,7 +64,7 @@ Lemma owned_load_from_read active mode invariant pre address value annotation x 
     eval_expr s annotation = Z.pos actor ->
     exists loc, eval_expr s address = Z.pos loc /\
       local_read (resource_memory active local) actor (Z.pos loc) = Some (eval_expr s value)) ->
-  owned_valid active mode invariant pre (C.Prim (C.Common (S.Load x address)) annotation)
+  valid_in active mode invariant pre (C.Prim (C.Common (S.Load x address)) annotation)
     (A.And pre (A.Pure (BEq (EVar x) value))).
 Proof.
   intros HJ HPfresh HV Haccess; apply owned_primitive_rule; [discriminate | |].
@@ -96,7 +96,7 @@ Lemma owned_store_from_access active mode invariant pre address old value annota
     exists loc, eval_expr s address = Z.pos loc /\
       local_read (resource_memory active local) actor (Z.pos loc) = Some (eval_expr s old) /\
       (forall other, other <> actor -> ~ buffer_domain (buffers (resource_memory active local) other) loc)) ->
-  owned_valid active mode invariant pre (C.Prim (C.Common (S.Store address value)) annotation)
+  valid_in active mode invariant pre (C.Prim (C.Common (S.Store address value)) annotation)
     (A.Temporal pre (A.LeadsTo address annotation value)).
 Proof.
   intros Haccess; apply owned_primitive_rule; [discriminate | |].
@@ -124,51 +124,56 @@ Qed.
 Theorem owned_load_valid active mode invariant address value annotation tail x :
   ~ In x (A.fv invariant) ->
   ~ In x (expr_fv address ++ expr_fv annotation ++ expr_fv value ++ A.fv tail) ->
-  owned_valid active mode invariant (A.strong_temporal (A.LeadsTo address annotation value) tail)
+  valid_in active mode invariant (A.Strong (A.LeadsTo address annotation value) tail)
     (C.Prim (C.Common (S.Load x address)) annotation)
-    (A.And (A.strong_temporal (A.LeadsTo address annotation value) tail) (A.Pure (BEq (EVar x) value))).
+    (A.And (A.Strong (A.LeadsTo address annotation value) tail) (A.Pure (BEq (EVar x) value))).
 Proof.
   intros HJ Hfresh; repeat rewrite in_app_iff in Hfresh.
   apply owned_load_from_read; [exact HJ | |tauto |].
-  - cbn [A.fv A.strong_temporal]; repeat rewrite in_app_iff; tauto.
-  - intros s local [Hsp Htm] actor E.
+  - cbn [A.fv]; repeat rewrite in_app_iff; tauto.
+  - intros s local (a & b & [S T] & A & B) actor E.
+    assert (Hsp : persistent_models active s local (A.Spatial (A.LeadsTo address annotation value) tail)) by (exists a,b; auto).
     destruct (spatial_write_access _ _ _ _ _ _ _ _ Hsp E) as (loc & Ea & Hread & _).
     exists loc; auto.
 Qed.
 
 Theorem owned_store_valid active mode invariant address old value annotation tail :
-  owned_valid active mode invariant (A.strong_temporal (A.LeadsTo address annotation old) tail)
+  valid_in active mode invariant (A.Strong (A.LeadsTo address annotation old) tail)
     (C.Prim (C.Common (S.Store address value)) annotation)
-    (A.Temporal (A.strong_temporal (A.LeadsTo address annotation old) tail) (A.LeadsTo address annotation value)).
+    (A.Temporal (A.Strong (A.LeadsTo address annotation old) tail) (A.LeadsTo address annotation value)).
 Proof.
   apply owned_store_from_access with (old := old).
-  intros s local [Hsp Htm] actor E; exact (spatial_write_access _ _ _ _ _ _ _ _ Hsp E).
+  intros s local (a & b & [S T] & A & B) actor E.
+  assert (Hsp : persistent_models active s local (A.Spatial (A.LeadsTo address annotation old) tail)) by (exists a,b; auto).
+  exact (spatial_write_access _ _ _ _ _ _ _ _ Hsp E).
 Qed.
 
 (** Explicit additions to the original schemas: a buffer-free cell can be
     read or written by any processor, without adding completeness marks. *)
 Theorem owned_load_any_writer_valid active mode invariant address value annotation tail x :
   ~ In x (A.fv invariant) -> ~ In x (expr_fv address ++ expr_fv value ++ A.fv tail) ->
-  owned_valid active mode invariant (A.strong_temporal (writer_points_to address value) tail)
+  valid_in active mode invariant (A.Strong (writer_points_to address value) tail)
     (C.Prim (C.Common (S.Load x address)) annotation)
-    (A.And (A.strong_temporal (writer_points_to address value) tail) (A.Pure (BEq (EVar x) value))).
+    (A.And (A.Strong (writer_points_to address value) tail) (A.Pure (BEq (EVar x) value))).
 Proof.
   intros HJ Hfresh; repeat rewrite in_app_iff in Hfresh.
   apply owned_load_from_read; [exact HJ | |tauto |].
-  - change (~ In x ((A.fv (writer_points_to address value) ++ A.fv tail) ++
-      (A.fv (writer_points_to address value) ++ A.fv tail))).
+  - change (~ In x (A.fv (writer_points_to address value) ++ A.fv tail)).
     repeat rewrite in_app_iff; rewrite writer_points_to_fv; tauto.
-  - intros s local [Hsp Htm] actor E.
+  - intros s local (a & b & [S T] & A & B) actor E.
+    assert (Hsp : persistent_models active s local (A.Spatial (writer_points_to address value) tail)) by (exists a,b; auto).
     destruct (spatial_cell_access _ _ _ _ _ _ actor Hsp) as (loc & Ea & Hread & _); exists loc; auto.
 Qed.
 
 Theorem owned_store_any_writer_valid active mode invariant address old value annotation tail :
-  owned_valid active mode invariant (A.strong_temporal (writer_points_to address old) tail)
+  valid_in active mode invariant (A.Strong (writer_points_to address old) tail)
     (C.Prim (C.Common (S.Store address value)) annotation)
-    (A.Temporal (A.strong_temporal (writer_points_to address old) tail) (A.LeadsTo address annotation value)).
+    (A.Temporal (A.Strong (writer_points_to address old) tail) (A.LeadsTo address annotation value)).
 Proof.
   apply owned_store_from_access with (old := old).
-  intros s local [Hsp Htm] actor E; exact (spatial_cell_access _ _ _ _ _ _ actor Hsp).
+  intros s local (a & b & [S T] & A & B) actor E.
+  assert (Hsp : persistent_models active s local (A.Spatial (writer_points_to address old) tail)) by (exists a,b; auto).
+  exact (spatial_cell_access _ _ _ _ _ _ actor Hsp).
 Qed.
 
 Lemma persistent_spatial_emp_right active s local pre :
@@ -179,12 +184,13 @@ Proof.
 Qed.
 
 Lemma persistent_strong_emp_right active s local pre :
-  persistent_models active s local pre -> persistent_models active s local (A.strong_temporal pre A.Emp).
-Proof. intros HP; split; [apply persistent_spatial_emp_right, HP |apply temporal_emp_right_intro, HP]. Qed.
+  persistent_models active s local pre -> persistent_models active s local (A.Strong pre A.Emp).
+Proof. intros HP; exists local,(bare_resource active); split;
+  [split; [apply spatial_empty_right |apply repaired_temporal_bare_right] |split; [exact HP |apply bare_resource_models]]. Qed.
 
 Theorem owned_load_cell_valid active mode invariant address value annotation x :
   ~ In x (A.fv invariant) -> ~ In x (expr_fv address ++ expr_fv value) ->
-  owned_valid active mode invariant (writer_points_to address value)
+  valid_in active mode invariant (writer_points_to address value)
     (C.Prim (C.Common (S.Load x address)) annotation)
     (A.And (writer_points_to address value) (A.Pure (BEq (EVar x) value))).
 Proof.
@@ -196,7 +202,7 @@ Proof.
 Qed.
 
 Theorem owned_store_cell_valid active mode invariant address old value annotation :
-  owned_valid active mode invariant (writer_points_to address old)
+  valid_in active mode invariant (writer_points_to address old)
     (C.Prim (C.Common (S.Store address value)) annotation)
     (A.Temporal (writer_points_to address old) (A.LeadsTo address annotation value)).
 Proof.

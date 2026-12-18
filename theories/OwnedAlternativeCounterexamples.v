@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Languages Machine BufferRelations Separation
   OperationalSemantics ProgramSteps Assertions AssertionSemantics ConcreteAssertions
@@ -9,8 +10,8 @@ Import ListNotations.
 
 (** Original STORE-P has both a load command and a strong-temporal write
     suffix. The suffix is impossible even if the command typo is fixed. *)
-Definition literal_store_p_pre := A.strong_temporal (A.points_to (EVal 2%Z) (EVal 7%Z)) A.Emp.
-Definition literal_store_p_post := A.strong_temporal literal_store_p_pre
+Definition literal_store_p_pre := historical_strong (A.points_to (EVal 2%Z) (EVal 7%Z)) A.Emp.
+Definition literal_store_p_post := historical_strong literal_store_p_pre
   (A.LeadsTo (EVal 2%Z) (EVal 1%Z) (EVal 7%Z)).
 
 Lemma literal_store_p_post_false s r :
@@ -39,7 +40,7 @@ Qed.
 
 Theorem owned_literal_store_p_invalid mode :
   (forall s, persistent_models two_processors s checkpoint_full_cell literal_store_p_pre) /\
-  ~ owned_valid two_processors mode A.Emp literal_store_p_pre
+  ~ valid_in two_processors mode A.Emp literal_store_p_pre
     (C.Prim (C.Common (S.Load 0 (EVal 2%Z))) (EVal 1%Z)) literal_store_p_post.
 Proof.
   assert (HP : forall s, persistent_models two_processors s checkpoint_full_cell literal_store_p_pre).
@@ -82,9 +83,9 @@ Proof.
 Qed.
 
 Theorem owned_original_share_lock_counterexample mode :
-  owned_derivation two_processors share_cell mode A.Emp acceptance_acquire share_lock_post /\
+  owned_derivation two_processors share_cell A.Emp acceptance_acquire share_lock_post /\
   (forall s, persistent_models two_processors s checkpoint_full_cell (A.Spatial share_cell A.Emp)) /\
-  ~ owned_valid two_processors mode A.Emp (A.Spatial share_cell A.Emp) acceptance_acquire
+  ~ valid_in two_processors mode A.Emp (A.Spatial share_cell A.Emp) acceptance_acquire
     (A.Spatial share_cell share_lock_post).
 Proof.
   split; [apply OwnedLock |].
@@ -107,8 +108,8 @@ Qed.
     token. Thus syntactic absence of Lock does not suffice for SHARE. *)
 Definition share_hidden_lock_post := A.Spatial share_cell (A.Pure BTrue).
 
-Lemma share_hidden_lock_derivation mode :
-  owned_derivation two_processors share_cell mode A.Emp acceptance_acquire share_hidden_lock_post.
+Lemma share_hidden_lock_derivation :
+  owned_derivation two_processors share_cell A.Emp acceptance_acquire share_hidden_lock_post.
 Proof.
   eapply OwnedConsequence; [intros s r H; exact H |apply OwnedLock |].
   intros s r H; apply assertion_barrier_suffix_elim in H.
@@ -131,8 +132,8 @@ Proof.
 Qed.
 
 Theorem owned_syntactic_lock_free_share_counterexample mode :
-  owned_derivation two_processors share_cell mode A.Emp acceptance_acquire share_hidden_lock_post /\
-  ~ owned_valid two_processors mode A.Emp (A.Spatial share_cell A.Emp) acceptance_acquire
+  owned_derivation two_processors share_cell A.Emp acceptance_acquire share_hidden_lock_post /\
+  ~ valid_in two_processors mode A.Emp (A.Spatial share_cell A.Emp) acceptance_acquire
     (A.Spatial share_cell share_hidden_lock_post).
 Proof.
   split; [apply share_hidden_lock_derivation |intros Hvalid].

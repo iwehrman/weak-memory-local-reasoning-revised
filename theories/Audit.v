@@ -85,9 +85,6 @@ Print Assumptions original_pointwise_temporal_wand_not_flush_closed.
 Print Assumptions original_flushing_closure_false.
 Print Assumptions original_arbitrary_invariant_unlock_invalid.
 Print Assumptions original_inv_alone_counterexample.
-Print Assumptions owned_derivation_unlock_free_overlap.
-Print Assumptions owned_derivation_overlap_unlock_free.
-Print Assumptions owned_overlap_derivable_iff_unlock_free.
 Print Assumptions owned_derive_temporal_frame_unlock_free.
 Print Assumptions owned_temporal_frame_unlock_free_valid.
 
@@ -1056,7 +1053,7 @@ From WMLR Require Import OwnedPointsToRules.
 Print Assumptions OwnedPointsToRules.alternative_all_barriers_shape.
 Print Assumptions OwnedPointsToRules.alternative_all_barriers_frame.
 Print Assumptions OwnedPointsToRules.alternative_points_to_complete.
-Print Assumptions OwnedPointsToRules.alternative_points_to_writer.
+Print Assumptions AssertionCellAlgebra.alternative_points_to_writer.
 Print Assumptions OwnedPointsToRules.alternative_writer_complete_points_to.
 Print Assumptions OwnedPointsToRules.alternative_strong_points_to_complete.
 Print Assumptions OwnedPointsToRules.alternative_points_to_strong_frame.
@@ -1073,8 +1070,8 @@ Print Assumptions OwnedAlternativeCounterexamples.share_hidden_lock_derivation.
 Print Assumptions OwnedAlternativeCounterexamples.share_hidden_lock_post_duplicate_false.
 Print Assumptions OwnedAlternativeCounterexamples.owned_syntactic_lock_free_share_counterexample.
 From WMLR Require Import OwnedCommonSplit.
-Print Assumptions OwnedCommonSplit.common_temporal_spatial.
-Print Assumptions OwnedCommonSplit.resource_common_future_split.
+Print Assumptions GeneralizedFlushing.common_temporal_spatial.
+Print Assumptions GeneralizedFlushing.resource_common_future_split.
 Print Assumptions OwnedCommonSplit.common_environment_overlap.
 Print Assumptions OwnedCommonSplit.owned_common_reconstruction.
 Print Assumptions OwnedCommonSplit.owned_safe_common_frame.
@@ -1669,3 +1666,170 @@ Print Assumptions BufferedPoolBarriers.buffered_guarded_barrier_withdrawal_premi
 Print Assumptions BufferedPoolBarriers.buffered_guarded_barrier_withdrawal_derived.
 Print Assumptions BufferedPoolBarriers.buffered_guarded_barrier_withdrawal_valid.
 Print Assumptions BufferedPoolBarriers.buffered_guarded_barrier_withdrawal_enabled.
+
+(** Common-split algebra and predicate-level rules. *)
+From WMLR Require Import CommonLaws CommonAlgebra CommonExchange CommonRules CommonForwarding.
+Print Assumptions CommonLaws.common_characterization.
+Print Assumptions CommonLaws.common_associative.
+Print Assumptions CommonLaws.fixed_common.
+Print Assumptions CommonLaws.fixed_address_frame.
+Print Assumptions CommonLaws.append_interleavings.
+Print Assumptions CommonLaws.empty_interleaving.
+Print Assumptions CommonLaws.join_common.
+Print Assumptions CommonLaws.common_exchange.
+Print Assumptions CommonLaws.together_assoc.
+Print Assumptions CommonLaws.together_exchange.
+Print Assumptions CommonLaws.forget_common.
+Print Assumptions CommonLaws.fixed_exchange.
+Print Assumptions CommonLaws.fixed_strong.
+Print Assumptions CommonLaws.fixed_assoc.
+Print Assumptions CommonLaws.separated_frame.
+Print Assumptions CommonLaws.original_skip_common_witness.
+Print Assumptions CommonLaws.original_stm_premise_invalid.
+Print Assumptions CommonLaws.release_order_separates.
+Print Assumptions CommonLaws.fixed_spatial.
+Print Assumptions CommonLaws.fixed_lock.
+Print Assumptions CommonLaws.fixed_cell.
+Print Assumptions CommonLaws.fixed_write.
+Print Assumptions CommonLaws.ordered_release.
+Print Assumptions CommonLaws.ordered_release_inhabited.
+Print Assumptions CommonAlgebra.common_inclusions.
+Print Assumptions CommonAlgebra.common_mono.
+Print Assumptions CommonAlgebra.common_closed.
+Print Assumptions CommonAlgebra.common_unit_right.
+Print Assumptions CommonAlgebra.common_unit_left.
+Print Assumptions CommonAlgebra.common_lock_right.
+Print Assumptions CommonAlgebra.common_lock_left.
+Print Assumptions CommonAlgebra.common_lock.
+Print Assumptions CommonAlgebra.common_lock_exclusive.
+Print Assumptions CommonAlgebra.common_same_lock.
+Print Assumptions CommonAlgebra.common_barrier.
+Print Assumptions CommonAlgebra.common_barrier_idempotent.
+Print Assumptions CommonAlgebra.common_lock_barrier.
+Print Assumptions CommonAlgebra.common_barrier_distribution.
+Print Assumptions CommonAlgebra.common_two_locks.
+Print Assumptions CommonExchange.common_over_spatial.
+Print Assumptions CommonExchange.common_over_temporal.
+Print Assumptions CommonExchange.uniform_spatial_empty.
+Print Assumptions CommonExchange.uniform_temporal_empty.
+Print Assumptions CommonExchange.inactive_empty.
+Print Assumptions CommonExchange.reverse_from_inclusion.
+Print Assumptions CommonExchange.uniform_spatial_common.
+Print Assumptions CommonExchange.uniform_temporal_common.
+Print Assumptions CommonExchange.emp_middle.
+Print Assumptions CommonExchange.literal_spatial_common.
+Print Assumptions CommonExchange.literal_temporal_common.
+Print Assumptions CommonRules.common_frame.
+Print Assumptions CommonRules.common_frame_seq.
+Print Assumptions CommonRules.common_emp_frame.
+Print Assumptions CommonRules.common_fence_after.
+Print Assumptions CommonRules.common_lock_after.
+Print Assumptions CommonForwarding.disjoint_load_isolates.
+Print Assumptions CommonForwarding.forwarding_uses_overlap.
+Print Assumptions OwnedCommonSplit.owned_common_frame_post.
+Print Assumptions OwnedHeapResources.owned_enqueue_split.
+
+(** Common split, section 4 of the stage 2 handoff. *)
+From WMLR Require Import CommonRightFrame OwnedOverlapProjection CommonExchangeLimits.
+Print Assumptions CommonRightFrame.store_free_step.
+Print Assumptions CommonRightFrame.fixed_frame_buffers.
+Print Assumptions CommonRightFrame.preserve_right_order.
+Print Assumptions CommonRightFrame.owned_common_frame_post_right.
+Print Assumptions CommonRightFrame.common_frame_right.
+Print Assumptions CommonRightFrame.small_load.
+Print Assumptions CommonRightFrame.extend_small_load.
+Print Assumptions CommonRightFrame.tailed_load_from_small.
+Print Assumptions CommonRightFrame.tailed_load_any_from_small.
+Print Assumptions OwnedOverlapProjection.token_domain.
+Print Assumptions OwnedOverlapProjection.frame_partition.
+Print Assumptions OwnedOverlapProjection.project_status.
+Print Assumptions OwnedOverlapProjection.project_environment.
+Print Assumptions OwnedOverlapProjection.restore_partition.
+Print Assumptions OwnedOverlapProjection.restore_environment.
+Print Assumptions OwnedOverlapProjection.project_blocked.
+Print Assumptions OwnedOverlapProjection.project_empty.
+Print Assumptions OwnedOverlapProjection.project_read.
+Print Assumptions OwnedOverlapProjection.project_missing.
+Print Assumptions OwnedOverlapProjection.project_abort.
+Print Assumptions OwnedOverlapProjection.project_acquire.
+Print Assumptions OwnedOverlapProjection.unlock_free_step.
+Print Assumptions OwnedOverlapProjection.project_step.
+Print Assumptions OwnedOverlapProjection.pool_compatible_after.
+Print Assumptions OwnedOverlapProjection.owned_safe_disjoint_overlap.
+Print Assumptions OwnedOverlapProjection.owned_valid_disjoint_overlap.
+Print Assumptions OwnedOverlapProjection.owned_valid_temporal_frame_unlock_free.
+Print Assumptions CommonExchangeLimits.pending_bar_first.
+Print Assumptions CommonExchangeLimits.common_over_serial_refuted.
+Print Assumptions CommonExchangeLimits.converse_common_exchange_refuted.
+Print Assumptions CommonExchangeLimits.bare_pure_introduction_refuted.
+Print Assumptions CommonExchangeLimits.product_units.
+Print Assumptions CommonExchangeLimits.product_mono.
+Print Assumptions CommonExchangeLimits.full_exchange_swap.
+Print Assumptions CommonExchangeLimits.spatial_self_exchange.
+Print Assumptions CommonExchangeLimits.full_exchange_table.
+
+From WMLR Require Import AssertionUnits.
+Print Assumptions AssertionUnits.assertion_unit_common_right.
+Print Assumptions AssertionUnits.assertion_unit_common_left.
+
+From WMLR Require Import CommonAddresses.
+Print Assumptions CommonAddresses.exact_abbreviation.
+Print Assumptions CommonAddresses.lock_empty_domain.
+Print Assumptions CommonAddresses.separate_parts.
+Print Assumptions CommonAddresses.write_address.
+Print Assumptions CommonAddresses.addresses_sound.
+Print Assumptions CommonAddresses.address_introduction.
+Print Assumptions CommonAddresses.exact_fragment_fixed.
+Print Assumptions CommonAddresses.exact_fragment_sound.
+Print Assumptions CommonAddresses.exact_fragment_introduction.
+
+From WMLR Require Import AssertionDerivedRules.
+Print Assumptions AssertionDerivedRules.assert_strong_pure_suffix.
+Print Assumptions AssertionDerivedRules.assert_small_spatial_left.
+Print Assumptions AssertionDerivedRules.assert_small_spatial_right.
+Print Assumptions AssertionDerivedRules.assert_barrier_strong.
+Print Assumptions AssertionDerivedRules.assert_lock_strong.
+
+From WMLR Require Import OwnedDerivedRules.
+Print Assumptions OwnedDerivedRules.owned_derive_tailed_load.
+Print Assumptions OwnedDerivedRules.owned_derive_tailed_load_any.
+
+From WMLR Require Import OrderedStore.
+Print Assumptions OrderedStore.ordered_release_derived.
+Print Assumptions OrderedStore.issue_x_small.
+Print Assumptions OrderedStore.ordered_store_derived.
+Print Assumptions OrderedStore.ordered_release_then_store.
+Print Assumptions OrderedStore.backwards_split.
+Print Assumptions OrderedStore.write_buffer_shape.
+Print Assumptions OrderedStore.spatial_loses_order.
+Print Assumptions OrderedStore.backwards_program_post.
+Print Assumptions OrderedStore.two_x_shape.
+Print Assumptions OrderedStore.spatial_input_store_invalid.
+Print Assumptions OrderedStore.store_right_frame_refuted.
+Print Assumptions OrderedStore.spatial_input_store_underivable.
+
+From WMLR Require Import CommonLaws.
+Print Assumptions CommonLaws.historical_frame_post.
+
+From WMLR Require Import OwnedAdequacy.
+Print Assumptions OwnedAdequacy.owned_pool_buffers_empty.
+Print Assumptions OwnedAdequacy.pool_status_flush.
+Print Assumptions OwnedAdequacy.valid_in_adequacy.
+
+From WMLR Require Import AssertionCellAlgebra.
+Print Assumptions AssertionCellAlgebra.assertion_cell_spatial_temporal.
+
+From WMLR Require Import AssertionDerivedRules.
+Print Assumptions AssertionDerivedRules.AssertBarrierSpatial.
+Print Assumptions AssertionDerivedRules.assert_lock_swap.
+Print Assumptions AssertionDerivedRules.assert_locks_exclusive.
+Print Assumptions AssertionDerivedRules.assert_lock_swap_back.
+
+From WMLR Require Import AssertionRearrangements.
+Print Assumptions AssertionRearrangements.AssertCellsSeparate.
+
+From WMLR Require Import OwnedRetryContainer.
+Print Assumptions OwnedRetryContainer.container_assert_retry_acquire.
+
+Print Assumptions GeneralizedFlushing.generalized_future_memory_flushes.
+Print Assumptions OrderedStore.ordered_release_store_trace.

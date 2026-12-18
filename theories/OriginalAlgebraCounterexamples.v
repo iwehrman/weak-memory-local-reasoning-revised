@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation SpatialExchange
   Assertions AssertionSemantics ConcreteAssertions PersistentAssertions PersistentRules
@@ -69,7 +70,7 @@ Proof.
 Qed.
 
 Lemma original_exchange_strong_spatial_left_not_model s :
-  ~ models two_processors s algebra_whole (A.Spatial (A.strong_temporal algebra_P algebra_Q) algebra_R).
+  ~ models two_processors s algebra_whole (A.Spatial (historical_strong algebra_P algebra_Q) algebra_R).
 Proof.
   intros (a & b & [[Hdis [Hheap [Hbuffers Hblocks]]] Hmarks] & [_ Hbar] & HR).
   assert (Ha : buffers (resource_memory two_processors a) 1%positive = []).
@@ -93,7 +94,7 @@ Qed.
 
 Theorem original_exchange_strong_spatial_right_not_model s :
   ~ models two_processors s exchange_right_whole
-    (A.Spatial algebra_P (A.strong_temporal exchange_right_Q exchange_right_R)).
+    (A.Spatial algebra_P (historical_strong exchange_right_Q exchange_right_R)).
 Proof.
   intros (outer & inner & [Hout Gout] & HP &
     (a & b & [Hinner Ginner] & HQ & HR) & HT).
@@ -137,11 +138,11 @@ Qed.
 
 Theorem original_exchange_strong_temporal_left_not_model s :
   ~ models two_processors s exchange_temporal_whole
-    (A.Temporal (A.strong_temporal algebra_P exchange_temporal_Q) exchange_temporal_R).
+    (A.Temporal (historical_strong algebra_P exchange_temporal_Q) exchange_temporal_R).
 Proof.
   intros (a & b & Htm & Hinner & [HB |HL]).
   - assert (E : buffers (resource_memory two_processors exchange_temporal_whole) 1%positive = []).
-    { eapply original_barrier_suffix_buffer with (p := A.strong_temporal algebra_P exchange_temporal_Q);
+    { eapply original_barrier_suffix_buffer with (p := historical_strong algebra_P exchange_temporal_Q);
         [left; reflexivity |exists a,b; auto]. }
     discriminate.
   - destruct HL as [Hbh [Hbb [Hi Hbheld]]].
@@ -169,7 +170,7 @@ Lemma original_strong_write_single_mark_heap_empty active owner loc value s r p 
   (forall i, complete (proj1_sig r) i -> i = owner) ->
   buffer_domain (buffers (resource_memory active r) owner) loc ->
   models active s r
-    (A.strong_temporal (A.LeadsTo (EVal (Z.pos loc)) (EVal (Z.pos owner)) (EVal value)) p) ->
+    (historical_strong (A.LeadsTo (EVal (Z.pos loc)) (EVal (Z.pos owner)) (EVal value)) p) ->
   forall address, shared_heap (resource_memory active r) address = None.
 Proof.
   intros Hmarks Hpending [(a & b & [Hsp Hspmarks] & HW & HP) HT].
@@ -194,7 +195,7 @@ Qed.
 
 Theorem original_exchange_strong_temporal_right_not_model s :
   ~ models two_processors s exchange_temporal_right_whole
-    (A.Temporal algebra_W (A.strong_temporal algebra_W algebra_P)).
+    (A.Temporal algebra_W (historical_strong algebra_W algebra_P)).
 Proof.
   intros (a & b & [[Hcompat [Hheap [Hbuffers Hblocks]]] [Hbefore Hmarks]] & HW & Hinner).
   assert (Hbmarks : forall i, complete (proj1_sig b) i -> i = 1%positive).
@@ -222,18 +223,18 @@ Proof.
 Qed.
 
 Lemma original_strong_inclusion kind active p q s r :
-  models active s r (A.strong_temporal p q) ->
+  models active s r (historical_strong p q) ->
   models active s r (assertion_conjunction kind p q).
 Proof. destruct kind; intros [Hsp Htm]; [exact Hsp |exact Htm |split; assumption]. Qed.
 
 (** Both premise readings are defeated: the uniform inclusion is true for
     every choice of the inner connective, while the exchange schema fails. *)
 Theorem original_small_exchange_strong_left_refuted kind :
-  (forall p q s r, models two_processors s r (A.strong_temporal p q) ->
+  (forall p q s r, models two_processors s r (historical_strong p q) ->
     models two_processors s r (assertion_conjunction kind p q)) /\
   ~ (forall p q t s r,
-    models two_processors s r (A.strong_temporal p (assertion_conjunction kind q t)) ->
-    models two_processors s r (assertion_conjunction kind (A.strong_temporal p q) t)).
+    models two_processors s r (historical_strong p (assertion_conjunction kind q t)) ->
+    models two_processors s r (assertion_conjunction kind (historical_strong p q) t)).
 Proof.
   split; [apply original_strong_inclusion |]. intros H; destruct kind.
   - apply (original_exchange_strong_spatial_left_not_model (fun _ => 0%Z)),H.
@@ -246,22 +247,22 @@ Qed.
 
 Theorem original_strong_associativity_left_model s :
   models two_processors s exchange_right_whole
-    (A.strong_temporal (A.strong_temporal algebra_P exchange_right_Q) exchange_right_R).
+    (historical_strong (historical_strong algebra_P exchange_right_Q) exchange_right_R).
 Proof.
   apply assertion_wand_free_in_original; [repeat split; exact I |apply assertion_strong_associativity_left_model].
 Qed.
 
 Theorem original_strong_associativity_right_not_model s :
   ~ models two_processors s exchange_right_whole
-    (A.strong_temporal algebra_P (A.strong_temporal exchange_right_Q exchange_right_R)).
+    (historical_strong algebra_P (historical_strong exchange_right_Q exchange_right_R)).
 Proof. intros [H _]; exact (original_exchange_strong_spatial_right_not_model s H). Qed.
 
 Theorem original_small_exchange_strong_right_refuted kind :
-  (forall p q s r, models two_processors s r (A.strong_temporal p q) ->
+  (forall p q s r, models two_processors s r (historical_strong p q) ->
     models two_processors s r (assertion_conjunction kind p q)) /\
   ~ (forall p q t s r,
-    models two_processors s r (A.strong_temporal (assertion_conjunction kind p q) t) ->
-    models two_processors s r (assertion_conjunction kind p (A.strong_temporal q t))).
+    models two_processors s r (historical_strong (assertion_conjunction kind p q) t) ->
+    models two_processors s r (assertion_conjunction kind p (historical_strong q t))).
 Proof.
   split; [apply original_strong_inclusion |]. intros H; destruct kind.
   - apply (original_exchange_strong_spatial_right_not_model (fun _ => 0%Z)),H.
@@ -276,14 +277,14 @@ Qed.
 
 Theorem original_full_exchange_left_model s :
   models two_processors s algebra_whole
-    (A.strong_temporal (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R)).
+    (historical_strong (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R)).
 Proof.
   apply assertion_wand_free_in_original; [repeat split; exact I |apply assertion_full_exchange_left_model].
 Qed.
 
 Theorem original_full_exchange_right_not_model s :
   ~ models two_processors s algebra_whole
-    (A.Spatial (A.strong_temporal algebra_P algebra_Q) (A.strong_temporal A.Emp algebra_R)).
+    (A.Spatial (historical_strong algebra_P algebra_Q) (historical_strong A.Emp algebra_R)).
 Proof.
   intros (a & b & Hsp & HP & HB & Htm).
   apply (original_exchange_strong_spatial_left_not_model s).
@@ -293,9 +294,9 @@ Qed.
 
 Theorem original_full_exchange_refuted :
   ~ (forall s r, models two_processors s r
-      (A.strong_temporal (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R)) ->
+      (historical_strong (A.Spatial algebra_P A.Emp) (A.Spatial algebra_Q algebra_R)) ->
     models two_processors s r
-      (A.Spatial (A.strong_temporal algebra_P algebra_Q) (A.strong_temporal A.Emp algebra_R))).
+      (A.Spatial (historical_strong algebra_P algebra_Q) (historical_strong A.Emp algebra_R))).
 Proof.
   intros H; apply (original_full_exchange_right_not_model (fun _ => 0%Z)),H,original_full_exchange_left_model.
 Qed.

@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation StableCompatibility
   RepairedSeparation SpatialExchange Assertions AssertionSemantics ConcreteAssertions PersistentAssertions
@@ -12,7 +13,7 @@ Lemma assertion_strong_write_single_mark_heap_empty active owner loc value s r p
   (forall i, complete (proj1_sig r) i -> i = owner) ->
   buffer_domain (buffers (resource_memory active r) owner) loc ->
   persistent_models active s r
-    (A.strong_temporal (A.LeadsTo (EVal (Z.pos loc)) (EVal (Z.pos owner)) (EVal value)) p) ->
+    (historical_strong (A.LeadsTo (EVal (Z.pos loc)) (EVal (Z.pos owner)) (EVal value)) p) ->
   forall address, shared_heap (resource_memory active r) address = None.
 Proof.
   intros Hmarks Hpending [(a & b & [Hsp Hspmarks] & HW & HP) HT].
@@ -100,7 +101,7 @@ Qed.
 
 Theorem assertion_exchange_strong_temporal_right_model s :
   persistent_models two_processors s exchange_temporal_right_whole
-    (A.strong_temporal (A.Temporal algebra_W algebra_W) algebra_P).
+    (historical_strong (A.Temporal algebra_W algebra_W) algebra_P).
 Proof.
   split.
   - exists algebra_whole,exchange_right_cell; split; [apply exchange_temporal_right_spatial |].
@@ -114,7 +115,7 @@ Qed.
 
 Theorem assertion_exchange_strong_temporal_right_not_model s :
   ~ persistent_models two_processors s exchange_temporal_right_whole
-    (A.Temporal algebra_W (A.strong_temporal algebra_W algebra_P)).
+    (A.Temporal algebra_W (historical_strong algebra_W algebra_P)).
 Proof.
   intros (a & b & [_ [[Hcompat [Hheap [Hbuffers Hblocks]]] [Hbefore Hmarks]]] & HW & Hinner).
   assert (Hbmarks : forall i, complete (proj1_sig b) i -> i = 1%positive).
@@ -142,10 +143,10 @@ Proof.
 Qed.
 
 Theorem assertion_small_exchange_strong_temporal_right_refuted :
-  (forall p q, persistent_entails two_processors (A.strong_temporal p q) (A.Temporal p q)) /\
+  (forall p q, persistent_entails two_processors (historical_strong p q) (A.Temporal p q)) /\
   ~ persistent_entails two_processors
-    (A.strong_temporal (A.Temporal algebra_W algebra_W) algebra_P)
-    (A.Temporal algebra_W (A.strong_temporal algebra_W algebra_P)).
+    (historical_strong (A.Temporal algebra_W algebra_W) algebra_P)
+    (A.Temporal algebra_W (historical_strong algebra_W algebra_P)).
 Proof.
   split; [apply assertion_strong_entails_temporal |].
   intros H; apply (assertion_exchange_strong_temporal_right_not_model (fun _ => 0%Z)),H,

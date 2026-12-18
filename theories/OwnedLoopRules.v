@@ -14,8 +14,8 @@ Proof.
   - apply AssertPure; intros s HS; exfalso; apply (Hfalse s); apply HS; cbn; auto.
 Qed.
 
-Lemma owned_assertion_assume active invariant mode pre condition annotation :
-  owned_derivation active invariant mode pre (C.Prim (C.Common (S.Assume condition)) annotation)
+Lemma owned_assertion_assume active invariant pre condition annotation :
+  owned_derivation active invariant pre (C.Prim (C.Common (S.Assume condition)) annotation)
     (A.And pre (A.Pure condition)).
 Proof.
   eapply owned_assertion_consequence; [|apply OwnedAssume |apply AssertRefl].
@@ -24,17 +24,17 @@ Proof.
   - eapply AssertTrans; [apply AssertAndRight |apply AssertOrLeft].
 Qed.
 
-Theorem owned_assertion_while active invariant mode pre condition annotation body :
-  owned_derivation active invariant mode (A.And pre (A.Pure condition)) body pre ->
-  owned_derivation active invariant mode pre (C.while_do annotation condition body)
+Theorem owned_assertion_while active invariant pre condition annotation body :
+  owned_derivation active invariant (A.And pre (A.Pure condition)) body pre ->
+  owned_derivation active invariant pre (C.while_do annotation condition body)
     (A.And pre (A.Pure (BNot condition))).
 Proof.
   intros HD; eapply OwnedSequence; [apply OwnedLoop; eapply OwnedSequence
     |apply owned_assertion_assume]; [apply owned_assertion_assume |exact HD].
 Qed.
 
-Lemma owned_assertion_set_emp active invariant mode x value annotation : ~ In x (A.fv invariant) ->
-  owned_derivation active invariant mode A.Emp (C.Prim (C.Common (S.Assign x (EVal value))) annotation)
+Lemma owned_assertion_set_emp active invariant x value annotation : ~ In x (A.fv invariant) ->
+  owned_derivation active invariant A.Emp (C.Prim (C.Common (S.Assign x (EVal value))) annotation)
     (A.And A.Emp (A.Pure (BEq (EVar x) (EVal value)))).
 Proof.
   intros HF; eapply owned_assertion_consequence; [|apply OwnedAssign,HF |apply AssertRefl].

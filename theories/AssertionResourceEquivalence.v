@@ -166,6 +166,12 @@ Proof.
   - destruct Hp as (left & right & Htm & HP & HQ); exists left,right; split; [|auto].
     eapply assertion_temporal_equiv; [apply assertion_generalized_equiv_refl
       |apply assertion_generalized_equiv_refl |exact Hequiv |exact Htm].
+  - destruct Hp as (left & right & [Hsp Htm] & HP & HQ); exists left,right; split; [|auto].
+    split.
+    + eapply assertion_spatial_equiv; [apply assertion_generalized_equiv_refl
+        |apply assertion_generalized_equiv_refl |exact Hequiv |exact Hsp].
+    + eapply assertion_temporal_equiv; [apply assertion_generalized_equiv_refl
+        |apply assertion_generalized_equiv_refl |exact Hequiv |exact Htm].
   - intros later Hfuture extension out HP Hsp.
     destruct (assertion_resource_future_equiv _ _ _ _ Hequiv Hfuture) as (earlier & HF & HE).
     apply (Hp earlier HF extension out HP).

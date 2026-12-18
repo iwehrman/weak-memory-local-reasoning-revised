@@ -74,7 +74,7 @@ Proof.
   { exists (mp_full (mp_single loc 0%Z)); split; [reflexivity |left; apply mp_full_cell,E]. }
   assert (Hfree : lock_free (mp_augmented loc t r)) by (intros i H; exact H).
   destruct (owned_derivation_adequacy two_processors (mp_invariant t r)
-    (mp_invariant_fragment t r) acceptance_two_active DisjointMode _ _ _
+    (mp_invariant_fragment t r) acceptance_two_active _ _ _
     (mp_parallel_derived two_processors t r) n s _ last u final
     (mp_full (mp_tokens t r)) (mp_initial loc) HP HJ Hfree
     (mp_augmented_split loc t r Ht Hr) HR) as [Hsafe Hdone].

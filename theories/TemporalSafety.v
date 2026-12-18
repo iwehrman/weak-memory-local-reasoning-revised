@@ -43,14 +43,6 @@ Definition prefix_valid active invariant pre command post : Prop :=
     prefix_safe active n command s local
       (fun s m => persistent_full_satisfies active s m invariant) post.
 
-Lemma generalized_future_memory_flushes active a b : generalized_future active a b ->
-  memory_flushes active (underlying a) (underlying b).
-Proof.
-  induction 1; [constructor |]. destruct H.
-  - exact IHgeneralized_future.
-  - econstructor; [eapply flush_at_forget; eassumption |exact IHgeneralized_future].
-Qed.
-
 Lemma temporal_memory_domain active a b out : repaired_temporal active a b out ->
   forall loc, memory_domain (underlying out) loc <->
     memory_domain (underlying a) loc \/ memory_domain (underlying b) loc.

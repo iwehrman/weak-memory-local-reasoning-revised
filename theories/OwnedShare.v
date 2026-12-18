@@ -8,7 +8,7 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
 Import ListNotations.
 
 (** A resource decomposition used only in this proof, not a second safety or
-    validity predicate. Both sides below use the unchanged owned_safe. *)
+    validity predicate. Both sides below use the unchanged safe_in. *)
 Inductive share_resource_decomposition active invariant s : resource active -> resource active -> Prop :=
 | ShareClosed local retained big :
     lock_free (resource_memory active local) ->
@@ -37,9 +37,9 @@ Qed.
 
 Theorem owned_safe_share active invariant n command s local big post :
   two_active_processors active -> invariant_fragment invariant -> assertion_lock_free active post ->
-  owned_safe active DisjointMode invariant n command s local post ->
+  owned_safe active invariant n command s local post ->
   share_resource_decomposition active invariant s local big ->
-  owned_safe active DisjointMode A.Emp n command s big (A.Spatial invariant post).
+  owned_safe active A.Emp n command s big (A.Spatial invariant post).
 Proof.
   intros Htwo Hfragment HQfree.
   assert (Hactive : exists i, active i) by (destruct Htwo as (i & j & Hi & Hj & Hne); eauto).
@@ -162,8 +162,8 @@ Qed.
 Theorem owned_share_valid active invariant pre command post :
   two_active_processors active -> invariant_fragment invariant ->
   assertion_lock_free active pre -> assertion_lock_free active post ->
-  owned_valid active DisjointMode invariant pre command post ->
-  owned_valid active DisjointMode A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
+  owned_valid active invariant pre command post ->
+  owned_valid active A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
 Proof.
   intros Htwo Hfragment HPfree HQfree Hvalid s big (retained & local & Hsp & HJ & HP) n.
   eapply owned_safe_share; [exact Htwo |exact Hfragment |exact HQfree |apply Hvalid,HP |].
@@ -173,8 +173,8 @@ Qed.
 Corollary owned_share_derivation_valid active invariant pre command post :
   two_active_processors active -> invariant_fragment invariant ->
   assertion_lock_free active pre -> assertion_lock_free active post ->
-  owned_derivation active invariant DisjointMode pre command post ->
-  owned_valid active DisjointMode A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
+  owned_derivation active invariant pre command post ->
+  owned_valid active A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
 Proof.
   intros Htwo Hfragment HP HQ Hderive; apply owned_share_valid; try assumption.
   apply owned_calculus_sound; assumption.

@@ -38,8 +38,8 @@ Proof.
   eapply AssertTrans; [apply cell_family_exclusive |apply AssertFalse].
 Qed.
 
-Theorem fill_region_derived active invariant mode actor items :
-  owned_derivation active invariant mode (cell_family (zero_items items)) (fill_region actor items) (history_family actor items).
+Theorem fill_region_derived active invariant actor items :
+  owned_derivation active invariant (cell_family (zero_items items)) (fill_region actor items) (history_family actor items).
 Proof.
   induction items as [|[loc value] rest IH]; [apply OwnedSkip |].
   eapply OwnedSequence.
@@ -47,8 +47,8 @@ Proof.
   - apply OwnedFrameSP; [exact IH |intros x HM HF; rewrite cell_history_fv in HF; contradiction].
 Qed.
 
-Theorem read_region_derived active invariant mode actor x items : ~ In x (A.fv invariant) ->
-  owned_derivation active invariant mode (cell_family items) (read_region actor x items) (cell_family items).
+Theorem read_region_derived active invariant actor x items : ~ In x (A.fv invariant) ->
+  owned_derivation active invariant (cell_family items) (read_region actor x items) (cell_family items).
 Proof.
   intros HJ; induction items as [|[loc value] rest IH]; [apply OwnedSkip |].
   eapply OwnedSequence with (middle := cell_family ((loc,value)::rest)).

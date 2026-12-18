@@ -9,11 +9,11 @@ From WMLR Require Import Expressions Languages Machine BufferRelations OrderedBu
 Theorem owned_execution_frame active mode invariant n command s whole last t final :
   invariant_fragment invariant -> execution active n command s whole last t final ->
   forall local pool frame phase post,
-    owned_safe active mode invariant (S n) command s local post ->
+    safe_in active mode invariant (S n) command s local post ->
     owned_environment active mode invariant s local pool frame whole phase ->
     exists local' pool' frame' phase',
       owned_environment active mode invariant t local' pool' frame' final phase' /\
-      resource_future active frame frame' /\ owned_safe active mode invariant 1 last t local' post.
+      resource_future active frame frame' /\ safe_in active mode invariant 1 last t local' post.
 Proof.
   intros Hfragment Hrun; induction Hrun; intros local pool frame phase post Hsafe Henv.
   - exists local,pool,frame,phase; split; [exact Henv |]. split; [constructor |exact Hsafe].
@@ -70,20 +70,20 @@ Qed.
     not a new calculus side condition. *)
 Theorem owned_emp_derivation_restores active invariant :
   invariant_fragment invariant -> two_active_processors active ->
-  forall mode command, owned_derivation active invariant mode A.Emp command A.Emp ->
+  forall command, owned_derivation active invariant A.Emp command A.Emp ->
   forall n s whole last t final local pool frame phase,
     persistent_models active s local A.Emp ->
     lock_free (resource_memory active frame) ->
-    owned_environment active mode invariant s local pool frame whole phase ->
+    owned_environment active DisjointMode invariant s local pool frame whole phase ->
     execution active n command s whole last t final ->
     ~ abort active last (State t final) /\
     (terminal last -> exists pool' frame',
       resource_future active frame frame' /\ memory_spatial pool' (resource_memory active frame') final /\
       lock_free final /\ persistent_full_satisfies active t pool' invariant).
 Proof.
-  intros Hfragment Htwo mode command Hderive n s whole last t final local pool frame phase HP HF Henv Hrun.
+  intros Hfragment Htwo command Hderive n s whole last t final local pool frame phase HP HF Henv Hrun.
   destruct (owned_execution_frame _ _ _ _ _ _ _ _ _ _ Hfragment Hrun local pool frame phase A.Emp
-    (owned_calculus_sound _ _ Hfragment Htwo _ _ _ _ Hderive _ _ HP _) Henv)
+    (owned_calculus_sound _ _ Hfragment Htwo _ _ _ Hderive _ _ HP _) Henv)
     as (local' & pool' & frame' & phase' & Henv' & Hfuture & Hsafe').
   split; [eapply owned_safe_no_abort; eassumption |].
   intros Hterminal; exists pool',frame'. split; [exact Hfuture |]. split.

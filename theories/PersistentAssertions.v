@@ -21,6 +21,8 @@ Fixpoint future_satisfies {R} (model : interpretation R) (future : R -> R -> Pro
       future_satisfies model future s a p /\ future_satisfies model future s b q
   | A.Temporal p q => exists a b, temporal_composition model a b r /\
       future_satisfies model future s a p /\ future_satisfies model future s b q
+  | A.Strong p q => exists a b, (spatial_composition model a b r /\ temporal_composition model a b r) /\
+      future_satisfies model future s a p /\ future_satisfies model future s b q
   | A.SpatialWand p q => forall later, future r later -> forall a out,
       future_satisfies model future s a p -> spatial_composition model a later out ->
       future_satisfies model future s out q
@@ -42,14 +44,18 @@ Record future_model_laws {R} (model : interpretation R) (future : R -> R -> Prop
   future_spatial : forall out out' a b, future out out' -> spatial_composition model a b out ->
     exists a' b', future a a' /\ future b b' /\ spatial_composition model a' b' out';
   future_temporal : forall out out' a b, future out out' -> temporal_composition model a b out ->
-    exists a' b', future a a' /\ future b b' /\ temporal_composition model a' b' out'
+    exists a' b', future a a' /\ future b b' /\ temporal_composition model a' b' out';
+  future_strong : forall out out' a b, future out out' ->
+    spatial_composition model a b out /\ temporal_composition model a b out ->
+    exists a' b', future a a' /\ future b b' /\
+      spatial_composition model a' b' out' /\ temporal_composition model a' b' out'
 }.
 
 Theorem future_satisfies_closed {R} (model : interpretation R) future :
   future_model_laws model future -> forall p s a b,
   future a b -> future_satisfies model future s a p -> future_satisfies model future s b p.
 Proof.
-  intros [Hrefl Htrans Hemp Hbar Hlock Hwrite Hsp Htm] p.
+  intros [Hrefl Htrans Hemp Hbar Hlock Hwrite Hsp Htm Hstrong] p.
   induction p; intros s r r' Hfuture Hp; cbn [future_satisfies] in *.
   - exact Hp.
   - destruct Hp; [left; eapply IHp1 |right; eapply IHp2]; eassumption.
@@ -65,6 +71,9 @@ Proof.
     exists a', b'. split; [exact Hsep' |]. split; [eapply IHp1 |eapply IHp2]; eassumption.
   - destruct Hp as [a [b [Hsep [Ha Hb]]]].
     destruct (Htm _ _ _ _ Hfuture Hsep) as [a' [b' [Ha' [Hb' Hsep']]]].
+    exists a', b'. split; [exact Hsep' |]. split; [eapply IHp1 |eapply IHp2]; eassumption.
+  - destruct Hp as [a [b [Hsep [Ha Hb]]]].
+    destruct (Hstrong _ _ _ _ Hfuture Hsep) as [a' [b' [Ha' [Hb' Hsep']]]].
     exists a', b'. split; [exact Hsep' |]. split; [eapply IHp1 |eapply IHp2]; eassumption.
   - intros later Hlater a out Ha Hsep. eapply Hp; [eapply Htrans; eassumption |exact Ha |exact Hsep].
   - intros later Hlater a out Ha Hsep. eapply Hp; [eapply Htrans; eassumption |exact Ha |exact Hsep].
@@ -83,6 +92,7 @@ Proof.
   - intros e i v a b Hfuture Hp; eapply write_atom_future; eassumption.
   - exact (resource_spatial_future_split active).
   - exact (resource_temporal_future_split active).
+  - intros out later a b F [S T]. exact (resource_common_future_split _ _ _ _ _ F S T).
 Qed.
 
 Definition persistent_models active s (r : resource active) p : Prop :=
@@ -116,7 +126,7 @@ Qed.
 
 Fixpoint wand_free (p : A.assertion) : Prop :=
   match p with
-  | A.Or p q | A.And p q | A.Spatial p q | A.Temporal p q => wand_free p /\ wand_free q
+  | A.Or p q | A.And p q | A.Spatial p q | A.Temporal p q | A.Strong p q => wand_free p /\ wand_free q
   | A.Exists _ p | A.Forall _ p => wand_free p
   | A.SpatialWand _ _ | A.TemporalWandLeft _ _ | A.TemporalWandRight _ _ => False
   | _ => True
@@ -131,6 +141,12 @@ Proof.
   - destruct Hfree as [H1 H2]. rewrite (IHp1 H1 s r), (IHp2 H2 s r); reflexivity.
   - split; intros [v Hv]; exists v; [apply (proj1 (IHp Hfree _ _)) |apply (proj2 (IHp Hfree _ _))]; exact Hv.
   - split; intros H v; [apply (proj1 (IHp Hfree _ _)) |apply (proj2 (IHp Hfree _ _))]; apply H.
+  - destruct Hfree as [H1 H2]. split; intros [a [b [Hsep [Ha Hb]]]]; exists a, b;
+      split; [exact Hsep | |exact Hsep |]; split.
+    + apply (proj1 (IHp1 H1 _ _)), Ha.
+    + apply (proj1 (IHp2 H2 _ _)), Hb.
+    + apply (proj2 (IHp1 H1 _ _)), Ha.
+    + apply (proj2 (IHp2 H2 _ _)), Hb.
   - destruct Hfree as [H1 H2]. split; intros [a [b [Hsep [Ha Hb]]]]; exists a, b;
       split; [exact Hsep | |exact Hsep |]; split.
     + apply (proj1 (IHp1 H1 _ _)), Ha.
@@ -172,6 +188,12 @@ Proof.
     pose proof (agrees_app_right _ _ _ _ H) as Hr.
     rewrite (eval_expr_agrees _ _ _ Ha), (eval_expr_agrees _ _ _ (agrees_app_left _ _ _ _ Hr)),
       (eval_expr_agrees _ _ _ (agrees_app_right _ _ _ _ Hr)); reflexivity.
+  - split; intros [a [b [Hsep [Ha Hb]]]]; exists a, b; split;
+      [exact Hsep | |exact Hsep |]; split.
+    + apply (proj1 (IHp1 _ _ (agrees_app_left _ _ _ _ H) a)), Ha.
+    + apply (proj1 (IHp2 _ _ (agrees_app_right _ _ _ _ H) b)), Hb.
+    + apply (proj2 (IHp1 _ _ (agrees_app_left _ _ _ _ H) a)), Ha.
+    + apply (proj2 (IHp2 _ _ (agrees_app_right _ _ _ _ H) b)), Hb.
   - split; intros [a [b [Hsep [Ha Hb]]]]; exists a, b; split;
       [exact Hsep | |exact Hsep |]; split.
     + apply (proj1 (IHp1 _ _ (agrees_app_left _ _ _ _ H) a)), Ha.

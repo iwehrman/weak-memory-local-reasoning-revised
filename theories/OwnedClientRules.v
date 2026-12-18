@@ -5,18 +5,18 @@ From WMLR Require Import Expressions Languages Machine OperationalSemantics Asse
 Import ListNotations.
 
 (** Program proof trees with assertion-derivation premises throughout. *)
-Lemma owned_assertion_frame_right active invariant mode pre command post frame :
-  owned_derivation active invariant mode pre command post -> frame_variable_condition command frame ->
-  owned_derivation active invariant mode (A.Spatial pre frame) command (A.Spatial post frame).
+Lemma owned_assertion_frame_right active invariant pre command post frame :
+  owned_derivation active invariant pre command post -> frame_variable_condition command frame ->
+  owned_derivation active invariant (A.Spatial pre frame) command (A.Spatial post frame).
 Proof.
   intros HD HF; eapply owned_assertion_consequence
     with (pre' := A.Spatial frame pre) (post' := A.Spatial frame post);
     [apply AssertSpatialComm |apply OwnedFrameSP; assumption |apply AssertSpatialComm].
 Qed.
 
-Lemma owned_assertion_pure_frame active invariant mode pre command post b :
-  owned_derivation active invariant mode pre command post -> frame_variable_condition command (A.Pure b) ->
-  owned_derivation active invariant mode (A.And pre (A.Pure b)) command (A.And post (A.Pure b)).
+Lemma owned_assertion_pure_frame active invariant pre command post b :
+  owned_derivation active invariant pre command post -> frame_variable_condition command (A.Pure b) ->
+  owned_derivation active invariant (A.And pre (A.Pure b)) command (A.And post (A.Pure b)).
 Proof.
   intros HD HF; eapply owned_assertion_consequence;
     [apply assert_derive_pure_frame_intro | |apply assert_derive_pure_frame_elim].
@@ -24,22 +24,18 @@ Proof.
   unfold frame_variable_condition in *; cbn [A.fv]; rewrite app_nil_r; exact HF.
 Qed.
 
-Lemma owned_assertion_fence_after active invariant mode pre annotation :
-  owned_derivation active invariant mode pre (C.Prim (C.Common S.Fence) annotation)
+Lemma owned_assertion_fence_after active invariant pre annotation :
+  owned_derivation active invariant pre (C.Prim (C.Common S.Fence) annotation)
     (A.Temporal pre (A.Barrier annotation)).
 Proof.
-  destruct mode; [|apply OwnedWeaken];
-    eapply owned_assertion_consequence with (pre' := A.Temporal pre A.Emp);
-    [apply (AssertUnitRight active SepTemporal Backward)
-    |apply OwnedFrameTM; [apply OwnedFence |intros x H; contradiction]
-    |apply AssertRefl
-    |apply (AssertUnitRight active SepTemporal Backward)
-    |apply OwnedFrameTM; [apply OwnedFence |intros x H; contradiction]
-    |apply AssertRefl].
+  eapply owned_assertion_consequence with (pre' := A.Strong pre A.Emp);
+    [apply (AssertUnitRight active SepStrong Backward)
+    |apply OwnedFrameStrong; [apply OwnedFence |intros x H; contradiction]
+    |apply AssertStrongTemporal].
 Qed.
 
-Theorem owned_assertion_store_fence active invariant mode address old value annotation :
-  owned_derivation active invariant mode (writer_points_to address old)
+Theorem owned_assertion_store_fence active invariant address old value annotation :
+  owned_derivation active invariant (writer_points_to address old)
     (C.Seq (C.Prim (C.Common (S.Store address value)) annotation)
       (C.Prim (C.Common S.Fence) annotation)) (writer_points_to address value).
 Proof.
@@ -48,9 +44,9 @@ Proof.
     [apply AssertRefl |apply owned_assertion_fence_after |apply assert_derive_cell_write_drained].
 Qed.
 
-Lemma owned_assertion_load_spatial active invariant mode address value annotation x frame :
+Lemma owned_assertion_load_spatial active invariant address value annotation x frame :
   ~ In x (A.fv invariant) -> ~ In x (expr_fv address ++ expr_fv value ++ A.fv frame) ->
-  owned_derivation active invariant mode (A.Spatial frame (writer_points_to address value))
+  owned_derivation active invariant (A.Spatial frame (writer_points_to address value))
     (C.Prim (C.Common (S.Load x address)) annotation)
     (A.And (A.Spatial frame (writer_points_to address value)) (A.Pure (BEq (EVar x) value))).
 Proof.

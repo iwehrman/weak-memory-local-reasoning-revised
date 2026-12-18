@@ -122,7 +122,7 @@ Qed.
 
 Lemma owned_done_safe active mode invariant n annotation s local post :
   persistent_models active s local post ->
-  owned_safe active mode invariant n (C.skip annotation) s local post.
+  safe_in active mode invariant n (C.skip annotation) s local post.
 Proof.
   intros HQ; destruct n; [exact I |]. intros later Hfuture; split.
   - intros _; eapply persistent_assertion_flushing_closed; eassumption.
@@ -255,8 +255,8 @@ Lemma owned_environment_forget_mode active invariant s local pool frame whole ph
 Proof. intros [Hp Hw Hcomp Hmode Hstatus]; constructor; assumption || exact I. Qed.
 
 Theorem owned_safe_overlap_disjoint active invariant n command s local post :
-  owned_safe active OverlapMode invariant n command s local post ->
-  owned_safe active DisjointMode invariant n command s local post.
+  safe_in active OverlapMode invariant n command s local post ->
+  owned_safe active invariant n command s local post.
 Proof.
   revert command s local; induction n; intros command s local Hsafe; [exact I |].
   intros later Hfuture; destruct (Hsafe later Hfuture) as [Hdone Henvs].
@@ -271,6 +271,6 @@ Proof.
 Qed.
 
 Corollary owned_valid_overlap_disjoint active invariant pre command post :
-  owned_valid active OverlapMode invariant pre command post ->
-  owned_valid active DisjointMode invariant pre command post.
+  valid_in active OverlapMode invariant pre command post ->
+  owned_valid active invariant pre command post.
 Proof. intros Hvalid s local HP n; apply owned_safe_overlap_disjoint, Hvalid, HP. Qed.

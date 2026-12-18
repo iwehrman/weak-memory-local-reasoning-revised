@@ -67,7 +67,7 @@ Proof.
 Qed.
 
 Theorem owned_inhabited_but_environmentless_unlock_valid mode invariant post :
-  owned_valid two_processors mode invariant two_locks acceptance_release post.
+  valid_in two_processors mode invariant two_locks acceptance_release post.
 Proof.
   intros s local HP n; destruct n; [exact I |]. intros later Hfuture.
   assert (HP' : persistent_models two_processors s later two_locks).
@@ -83,7 +83,7 @@ Theorem owned_universal_donation_obstruction_refuted :
   (forall s local, persistent_models two_processors s local acceptance_invariant ->
     exists loc value, shared_heap (resource_memory two_processors local) loc = Some value) /\
   (forall s, persistent_models two_processors s both_blocked_resource two_locks) /\
-  owned_valid two_processors OverlapMode acceptance_invariant two_locks acceptance_release (A.Pure BFalse).
+  valid_in two_processors OverlapMode acceptance_invariant two_locks acceptance_release (A.Pure BFalse).
 Proof.
   split; [apply acceptance_two_active |]. split; [constructor |]. split.
   - intros s local HC; destruct (writer_points_to_shape _ _ _ _ _ HC)
@@ -95,7 +95,7 @@ Qed.
 (** C2: the same inhabited release witness already separates the temporal
     frame rule from DJ validity; strong conjunction is not needed. *)
 Theorem owned_disjoint_temporal_frame_invalid :
-  ~ owned_valid two_processors DisjointMode stm_cell (A.Temporal stm_frame stm_pre)
+  ~ owned_valid two_processors stm_cell (A.Temporal stm_frame stm_pre)
     acceptance_release (A.Temporal stm_frame stm_post).
 Proof.
   intros Hvalid.
@@ -114,8 +114,8 @@ Qed.
 Theorem owned_disjoint_temporal_frame_counterexample :
   two_active_processors two_processors /\ invariant_fragment stm_cell /\
   frame_variable_condition acceptance_release stm_frame /\
-  owned_valid two_processors DisjointMode stm_cell stm_pre acceptance_release stm_post /\
-  ~ owned_valid two_processors DisjointMode stm_cell (A.Temporal stm_frame stm_pre)
+  owned_valid two_processors stm_cell stm_pre acceptance_release stm_post /\
+  ~ owned_valid two_processors stm_cell (A.Temporal stm_frame stm_pre)
     acceptance_release (A.Temporal stm_frame stm_post).
 Proof.
   split; [apply acceptance_two_active |]. split; [constructor |].
@@ -152,7 +152,7 @@ Proof.
 Qed.
 
 Theorem owned_all_processor_lock_invalid mode :
-  ~ owned_valid two_processors mode all_processor_invariant A.Emp acceptance_acquire all_processor_lock_post.
+  ~ valid_in two_processors mode all_processor_invariant A.Emp acceptance_acquire all_processor_lock_post.
 Proof.
   intros Hvalid.
   assert (Hstep : program_step two_processors (AcquireAction 1%positive) acceptance_acquire
@@ -172,8 +172,8 @@ Qed.
 
 Theorem owned_soundness_without_fragment_refuted mode :
   two_active_processors two_processors /\
-  owned_derivation two_processors all_processor_invariant mode A.Emp acceptance_acquire all_processor_lock_post /\
-  ~ owned_valid two_processors mode all_processor_invariant A.Emp acceptance_acquire all_processor_lock_post.
+  owned_derivation two_processors all_processor_invariant A.Emp acceptance_acquire all_processor_lock_post /\
+  ~ valid_in two_processors mode all_processor_invariant A.Emp acceptance_acquire all_processor_lock_post.
 Proof.
   split; [apply acceptance_two_active |].
   split; [apply OwnedLock |apply owned_all_processor_lock_invalid].
@@ -216,8 +216,8 @@ Proof.
     exists single_pool; split; [reflexivity |apply single_pool_models].
 Qed.
 
-Theorem owned_singleton_double_acquire_derived mode :
-  owned_derivation single_active acceptance_invariant mode A.Emp double_acquire double_acquire_post.
+Theorem owned_singleton_double_acquire_derived :
+  owned_derivation single_active acceptance_invariant A.Emp double_acquire double_acquire_post.
 Proof.
   eapply OwnedSequence with (middle := single_lock_post); [apply OwnedLock |].
   eapply OwnedConsequence with
@@ -254,7 +254,7 @@ Proof.
 Qed.
 
 Theorem owned_singleton_double_acquire_invalid mode post :
-  ~ owned_valid single_active mode acceptance_invariant A.Emp double_acquire post.
+  ~ valid_in single_active mode acceptance_invariant A.Emp double_acquire post.
 Proof.
   intros Hvalid.
   destruct (owned_safe_program_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -277,8 +277,8 @@ Qed.
 
 Theorem owned_soundness_without_two_processors_refuted mode :
   invariant_fragment acceptance_invariant /\
-  owned_derivation single_active acceptance_invariant mode A.Emp double_acquire double_acquire_post /\
-  ~ owned_valid single_active mode acceptance_invariant A.Emp double_acquire double_acquire_post.
+  owned_derivation single_active acceptance_invariant A.Emp double_acquire double_acquire_post /\
+  ~ valid_in single_active mode acceptance_invariant A.Emp double_acquire double_acquire_post.
 Proof.
   split; [constructor |].
   split; [apply owned_singleton_double_acquire_derived |apply owned_singleton_double_acquire_invalid].

@@ -45,6 +45,7 @@ Fixpoint substitute_assertion (sigma : ident -> expr) p : A.assertion :=
       (substitute_expression sigma i) (substitute_expression sigma v)
   | A.Spatial a b => A.Spatial (substitute_assertion sigma a) (substitute_assertion sigma b)
   | A.Temporal a b => A.Temporal (substitute_assertion sigma a) (substitute_assertion sigma b)
+  | A.Strong a b => A.Strong (substitute_assertion sigma a) (substitute_assertion sigma b)
   | A.SpatialWand a b => A.SpatialWand (substitute_assertion sigma a) (substitute_assertion sigma b)
   | A.TemporalWandLeft a b => A.TemporalWandLeft (substitute_assertion sigma a) (substitute_assertion sigma b)
   | A.TemporalWandRight a b => A.TemporalWandRight (substitute_assertion sigma a) (substitute_assertion sigma b)
@@ -97,6 +98,9 @@ Proof.
   - rewrite eval_substitute_expression; reflexivity.
   - rewrite eval_substitute_expression; reflexivity.
   - rewrite !eval_substitute_expression; reflexivity.
+  - split; intros (a & b & Hsplit & Ha & Hb); exists a, b; split; [exact Hsplit | |exact Hsplit |];
+      split; [apply (proj1 (IHp1 _ _ _)), Ha |apply (proj1 (IHp2 _ _ _)), Hb
+             |apply (proj2 (IHp1 _ _ _)), Ha |apply (proj2 (IHp2 _ _ _)), Hb].
   - split; intros (a & b & Hsplit & Ha & Hb); exists a, b; split; [exact Hsplit | |exact Hsplit |];
       split; [apply (proj1 (IHp1 _ _ _)), Ha |apply (proj1 (IHp2 _ _ _)), Hb
              |apply (proj2 (IHp1 _ _ _)), Ha |apply (proj2 (IHp2 _ _ _)), Hb].

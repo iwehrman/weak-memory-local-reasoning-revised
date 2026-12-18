@@ -12,8 +12,8 @@ Definition buffered_load_history := container_history 2%positive 2%positive 9%Z.
 Definition buffered_load_pending := owned_enqueue_resource two_processors heap_foreign_cell
   2%positive 2%positive 9%Z (or_intror eq_refl).
 
-Theorem buffered_load_history_derived mode :
-  owned_derivation two_processors A.Emp mode buffered_load_history heap_foreign_load
+Theorem buffered_load_history_derived :
+  owned_derivation two_processors A.Emp buffered_load_history heap_foreign_load
     (A.And buffered_load_history (A.Pure (BEq (EVar 0) (EVal 9%Z)))).
 Proof. apply owned_derive_load_after_history; cbn; tauto. Qed.
 

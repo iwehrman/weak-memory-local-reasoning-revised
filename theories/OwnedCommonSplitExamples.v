@@ -52,9 +52,9 @@ Proof.
 Qed.
 
 Theorem owned_common_release_safe s n :
-  owned_safe two_processors DisjointMode stm_cell n acceptance_release s
+  owned_safe two_processors stm_cell n acceptance_release s
     (stm_holder [(2%positive,0%Z);(1%positive,0%Z)])
-    (A.strong_temporal (stm_write 2%positive) stm_post).
+    (A.Strong (stm_write 2%positive) stm_post).
 Proof.
   eapply owned_safe_common_frame.
   - constructor.
@@ -67,7 +67,7 @@ Qed.
 
 Theorem owned_common_release_enabled s :
   persistent_models two_processors s (stm_holder [(2%positive,0%Z);(1%positive,0%Z)])
-    (A.strong_temporal (stm_write 2%positive) stm_pre) /\
+    (A.Strong (stm_write 2%positive) stm_pre) /\
   owned_environment two_processors DisjointMode stm_cell s
     (stm_holder [(2%positive,0%Z);(1%positive,0%Z)]) empty_memory
     (empty_resource_value two_processors) common_release_whole (PoolHeld 1%positive) /\
@@ -76,9 +76,9 @@ Theorem owned_common_release_enabled s :
   buffers (release common_release_whole) 2%positive = [(2%positive,0%Z);(1%positive,0%Z)].
 Proof.
   split.
-  - split; exists (stm_pending [(2%positive,0%Z)]),(stm_holder [(1%positive,0%Z)]).
-    + split; [apply common_release_spatial_split |split; [apply stm_singleton_models |apply stm_holder_one_models]].
-    + split; [apply common_release_temporal_split |split; [apply stm_singleton_models |apply stm_holder_one_models]].
+  - exists (stm_pending [(2%positive,0%Z)]),(stm_holder [(1%positive,0%Z)]).
+    split; [split; [apply common_release_spatial_split |apply common_release_temporal_split]
+      |split; [apply stm_singleton_models |apply stm_holder_one_models]].
   - split.
     + apply owned_empty_frame_intro.
       * exact (proj1 (empty_generalized_well_formed two_processors)).

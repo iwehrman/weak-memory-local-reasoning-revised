@@ -275,3 +275,41 @@ Proof.
     (exist _ b' (generalized_future_well_formed _ _ _ Hb (proj2_sig b))).
   split; [exact Ha |]. split; assumption.
 Qed.
+
+Lemma generalized_future_memory_flushes active a b : generalized_future active a b ->
+  memory_flushes active (underlying a) (underlying b).
+Proof.
+  induction 1; [constructor |]. destruct H.
+  - exact IHgeneralized_future.
+  - econstructor; [eapply flush_at_forget; eassumption |exact IHgeneralized_future].
+Qed.
+
+(** Queue 5.3. The hypotheses refer to ONE pair of witnesses. No new
+    assertion connective or safety predicate is introduced. *)
+Lemma common_temporal_spatial active a b out :
+  BufferRelations.disjoint (memory_domain (underlying a)) (memory_domain (underlying b)) ->
+  repaired_temporal active a b out -> spatial a b out.
+Proof.
+  intros Hd [Hstable [[Hcompat [Hh [Hb Hk]]] [Hbefore Hmarks]]].
+  split; [|exact Hmarks]. split.
+  - split; [exact Hd |exact (proj1 Hstable)].
+  - split; [exact Hh |]. split; [|exact Hk].
+    intros i; rewrite Hb; apply interleaves_app.
+Qed.
+
+Lemma resource_common_future_split active (out later a b : resource active) :
+  resource_future active out later ->
+  spatial (proj1_sig a) (proj1_sig b) (proj1_sig out) ->
+  repaired_temporal active (proj1_sig a) (proj1_sig b) (proj1_sig out) ->
+  exists a' b', resource_future active a a' /\ resource_future active b b' /\
+    spatial (proj1_sig a') (proj1_sig b') (proj1_sig later) /\
+    repaired_temporal active (proj1_sig a') (proj1_sig b') (proj1_sig later).
+Proof.
+  intros HF Hsp Htm.
+  destruct (resource_temporal_future_split _ _ _ _ _ HF Htm) as (a' & b' & HA & HB & HT).
+  exists a',b'; split; [exact HA |]. split; [exact HB |]. split; [|exact HT].
+  apply (common_temporal_spatial active); [|exact HT].
+  intros loc Ha Hb; apply (proj1 (proj1 (proj1 Hsp)) loc).
+  - eapply flushes_domain_subset; [apply generalized_future_memory_flushes,HA |exact Ha].
+  - eapply flushes_domain_subset; [apply generalized_future_memory_flushes,HB |exact Hb].
+Qed.

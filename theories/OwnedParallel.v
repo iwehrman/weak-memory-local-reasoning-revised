@@ -11,8 +11,8 @@ Import ListNotations.
 
 Lemma owned_safe_post_mono active mode invariant n command s local post post' :
   (forall t r, persistent_models active t r post -> persistent_models active t r post') ->
-  owned_safe active mode invariant n command s local post ->
-  owned_safe active mode invariant n command s local post'.
+  safe_in active mode invariant n command s local post ->
+  safe_in active mode invariant n command s local post'.
 Proof.
   intros Hpost; revert command s local; induction n; intros command s local Hsafe; [exact I |].
   intros later Hfuture; destruct (Hsafe later Hfuture) as [Hdone Hprogress].
@@ -33,11 +33,11 @@ Proof.
 Qed.
 
 Lemma owned_safe_spatial_frame_right active mode invariant n command s local post retained big frame_assertion :
-  owned_safe active mode invariant n command s local post ->
+  safe_in active mode invariant n command s local post ->
   frame_variable_condition command frame_assertion ->
   persistent_models active s retained frame_assertion ->
   spatial (proj1_sig local) (proj1_sig retained) (proj1_sig big) ->
-  owned_safe active mode invariant n command s big (A.Spatial post frame_assertion).
+  safe_in active mode invariant n command s big (A.Spatial post frame_assertion).
 Proof.
   intros Hsafe Hvariables HR Hspatial.
   eapply owned_safe_post_mono with (post := A.Spatial frame_assertion post).
@@ -51,8 +51,8 @@ Lemma owned_safe_step_interference active mode invariant n actor sibling s t who
   program_step active action actor (State s whole) next (State t whole') ->
   Specifications.disjoint (C.modifies actor) (C.fv sibling ++ A.fv post) ->
   frame_variable_condition actor invariant ->
-  owned_safe active mode invariant n sibling s local post ->
-  owned_safe active mode invariant n sibling t local post.
+  safe_in active mode invariant n sibling s local post ->
+  safe_in active mode invariant n sibling t local post.
 Proof.
   intros Hstep Hsibling HJ Hsafe.
   eapply owned_safe_stack_agrees with (variables := A.fv invariant ++ (C.fv sibling ++ A.fv post));
@@ -70,7 +70,7 @@ Qed.
     environment at its next turn. *)
 Lemma owned_spatial_component_step active mode invariant n command s local post (retained big : resource active)
     pool frame whole phase action next t whole' :
-  owned_safe active mode invariant (S n) command s local post ->
+  safe_in active mode invariant (S n) command s local post ->
   spatial (proj1_sig retained) (proj1_sig local) (proj1_sig big) ->
   owned_environment active mode invariant s big pool frame whole phase ->
   program_step active action command (State s whole) next (State t whole') ->
@@ -78,7 +78,7 @@ Lemma owned_spatial_component_step active mode invariant n command s local post 
     spatial (proj1_sig retained) (proj1_sig local') (proj1_sig big') /\
     owned_environment active mode invariant t big' pool' frame whole' phase' /\
     owned_update active action phase phase' big pool big' pool' /\
-    owned_safe active mode invariant n next t local' post.
+    safe_in active mode invariant n next t local' post.
 Proof.
   intros Hsafe Hspatial Henv Hstep.
   pose proof (spatial_in_repaired active _ _ _ Hspatial) as Hinner.
@@ -101,13 +101,13 @@ Proof.
 Qed.
 
 Theorem owned_safe_parallel active mode invariant n left right s l r big left_post right_post :
-  owned_safe active mode invariant n left s l left_post ->
-  owned_safe active mode invariant n right s r right_post ->
+  safe_in active mode invariant n left s l left_post ->
+  safe_in active mode invariant n right s r right_post ->
   Specifications.disjoint (C.modifies left) (C.fv right ++ A.fv right_post) ->
   Specifications.disjoint (C.modifies right) (C.fv left ++ A.fv left_post) ->
   frame_variable_condition left invariant -> frame_variable_condition right invariant ->
   spatial (proj1_sig l) (proj1_sig r) (proj1_sig big) ->
-  owned_safe active mode invariant n (C.Parallel left right) s big (A.Spatial left_post right_post).
+  safe_in active mode invariant n (C.Parallel left right) s big (A.Spatial left_post right_post).
 Proof.
   revert left right s l r big; induction n;
     intros left right s l r big HL HR HLR HRL HJL HJR Hsplit; [exact I |].
@@ -181,13 +181,13 @@ Proof.
 Qed.
 
 Theorem owned_parallel_valid active mode invariant left_pre left left_post right_pre right right_post :
-  owned_valid active mode invariant left_pre left left_post ->
-  owned_valid active mode invariant right_pre right right_post ->
+  valid_in active mode invariant left_pre left left_post ->
+  valid_in active mode invariant right_pre right right_post ->
   parallel_variable_condition
     (Build_concurrent_specification invariant left_pre left left_post)
     (Build_concurrent_specification invariant right_pre right right_post) ->
   frame_variable_condition left invariant -> frame_variable_condition right invariant ->
-  owned_valid active mode invariant (A.Spatial left_pre right_pre)
+  valid_in active mode invariant (A.Spatial left_pre right_pre)
     (C.Parallel left right) (A.Spatial left_post right_post).
 Proof.
   intros HL HR [Hright Hleft] HJL HJR s big (l & r & Hsplit & HP & HRP) n.

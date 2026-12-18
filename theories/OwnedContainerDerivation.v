@@ -13,8 +13,8 @@ Import ListNotations.
     Every CONS/UNLOCK obligation is supplied by an assertion proof tree.
     The cell LOAD/STORE helpers likewise use the assertion interfaces. *)
 
-Lemma container_read_flag_derived mode tail v : ~ In 0 (A.fv tail) ->
-  owned_derivation two_processors container_invariant mode (container_held (A.Spatial (container_flag v) tail))
+Lemma container_read_flag_derived tail v : ~ In 0 (A.fv tail) ->
+  owned_derivation two_processors container_invariant (container_held (A.Spatial (container_flag v) tail))
     container_load_flag (A.And (container_held (A.Spatial (container_flag v) tail)) (A.Pure (container_guard v))).
 Proof.
   intros Hfresh; eapply owned_assertion_consequence.
@@ -27,16 +27,16 @@ Proof.
     apply assert_derive_and_mono; [apply container_assert_held_restore |apply AssertRefl].
 Qed.
 
-Lemma container_read_cases_derived mode p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
-  owned_derivation two_processors container_invariant mode (container_cases p q) container_load_flag (container_read_cases p q).
+Lemma container_read_cases_derived p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
+  owned_derivation two_processors container_invariant (container_cases p q) container_load_flag (container_read_cases p q).
 Proof.
   intros Hp Hq; apply OwnedDisjunction.
   - eapply owned_assertion_consequence; [apply AssertRefl |apply container_read_flag_derived, Hp |apply AssertOrLeft].
   - eapply owned_assertion_consequence; [apply AssertRefl |apply container_read_flag_derived, Hq |apply AssertOrRight].
 Qed.
 
-Lemma container_select_one_derived mode p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
-  owned_derivation two_processors container_invariant mode (container_cases p q) (container_select 1%Z)
+Lemma container_select_one_derived p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
+  owned_derivation two_processors container_invariant (container_cases p q) (container_select 1%Z)
     (container_held (A.Spatial (container_flag 1%Z) q)).
 Proof.
   intros Hp Hq; eapply OwnedSequence; [apply container_read_cases_derived; assumption |].
@@ -44,8 +44,8 @@ Proof.
     [apply container_assert_select_one |apply OwnedAssume |apply AssertRefl].
 Qed.
 
-Lemma container_select_zero_derived mode p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
-  owned_derivation two_processors container_invariant mode (container_cases p q) (container_select 0%Z)
+Lemma container_select_zero_derived p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
+  owned_derivation two_processors container_invariant (container_cases p q) (container_select 0%Z)
     (container_held (A.Spatial (container_flag 0%Z) p)).
 Proof.
   intros Hp Hq; eapply OwnedSequence; [apply container_read_cases_derived; assumption |].
@@ -53,8 +53,8 @@ Proof.
     [apply container_assert_select_zero |apply OwnedAssume |apply AssertRefl].
 Qed.
 
-Lemma container_store_known_derived mode loc old value :
-  owned_derivation two_processors container_invariant mode (container_cell loc old)
+Lemma container_store_known_derived loc old value :
+  owned_derivation two_processors container_invariant (container_cell loc old)
     (store_command 1%positive loc value) (container_history loc 1%positive value).
 Proof.
   eapply owned_assertion_consequence; [apply AssertRefl |apply owned_derive_store_cell |].
@@ -70,8 +70,8 @@ Proof.
   apply assertion_derivation_sound,container_assert_cell_some.
 Qed.
 
-Lemma container_store_some_derived mode loc value :
-  owned_derivation two_processors container_invariant mode (container_some_cell loc)
+Lemma container_store_some_derived loc value :
+  owned_derivation two_processors container_invariant (container_some_cell loc)
     (store_command 1%positive loc value) (container_history loc 1%positive value).
 Proof.
   apply OwnedExists.
@@ -83,8 +83,8 @@ Proof.
 Qed.
 
 
-Lemma container_store_flag_derived mode tail old value :
-  owned_derivation two_processors container_invariant mode (container_held (A.Spatial (container_flag old) tail))
+Lemma container_store_flag_derived tail old value :
+  owned_derivation two_processors container_invariant (container_held (A.Spatial (container_flag old) tail))
     (store_command 1%positive 1%positive value) (container_held (A.Spatial (container_flag_history value) tail)).
 Proof.
   eapply owned_assertion_consequence; [apply container_assert_held_swap | |apply container_assert_held_restore].
@@ -92,7 +92,7 @@ Proof.
 Qed.
 
 Theorem container_remove_derived :
-  owned_derivation two_processors container_invariant DisjointMode A.Emp container_remove container_item.
+  owned_derivation two_processors container_invariant A.Emp container_remove container_item.
 Proof.
   eapply OwnedSequence with (middle := container_cases A.Emp container_item).
   - eapply owned_assertion_consequence; [apply AssertRefl | |apply container_assert_first_acquire].
@@ -104,13 +104,13 @@ Proof.
 Qed.
 
 Theorem container_return_derived :
-  owned_derivation two_processors container_invariant DisjointMode container_private_history container_return A.Emp.
+  owned_derivation two_processors container_invariant container_private_history container_return A.Emp.
 Proof.
   eapply OwnedSequence with (middle := container_cases (container_cell 2%positive 9%Z) container_item).
-  - apply OwnedWeaken.
-    eapply owned_assertion_consequence;
-      [apply (AssertUnitRight two_processors SepTemporal Backward) | |apply container_assert_reacquire].
-    apply OwnedFrameTM; [|intros x H; contradiction].
+  - eapply owned_assertion_consequence;
+      [apply (AssertUnitRight two_processors SepStrong Backward) | |].
+    2: { eapply AssertTrans; [apply AssertStrongTemporal |apply container_assert_reacquire]. }
+    apply OwnedFrameStrong; [|intros x H; contradiction].
     apply OwnedLock.
   - eapply OwnedSequence.
     + apply container_select_zero_derived;
@@ -120,14 +120,14 @@ Proof.
 Qed.
 
 Theorem container_core_derived :
-  owned_derivation two_processors container_invariant DisjointMode A.Emp container_program A.Emp.
+  owned_derivation two_processors container_invariant A.Emp container_program A.Emp.
 Proof.
   eapply OwnedSequence; [apply container_remove_derived |].
   eapply OwnedSequence; [apply container_store_some_derived |apply container_return_derived].
 Qed.
 
 Theorem owned_container_derived :
-  owned_derivation two_processors container_invariant DisjointMode container_foreign container_program container_foreign.
+  owned_derivation two_processors container_invariant container_foreign container_program container_foreign.
 Proof.
   eapply owned_assertion_consequence; [apply (AssertUnitRight two_processors SepSpatial Backward) | |].
   - apply OwnedFrameSP; [apply container_core_derived |intros x _ H; contradiction].

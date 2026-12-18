@@ -9,22 +9,31 @@ from dataclasses import asdict
 from functools import lru_cache
 from itertools import combinations, product
 import json
+import argparse
 
 from search_frame_shape import Resource, compose
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--common", action="store_true",
+                        help="interpret stm by one shared split and screen atomic formulas")
+    common = parser.parse_args().common
     buffers = ((), ((1, 0),), ((2, 0),))
     universe = tuple(r for heap, b0, b1, blocked, marks in product(
         product((None, 0), repeat=2), buffers, buffers, range(4), range(4))
         if (r := Resource((*heap, None), (b0, b1), blocked, marks)).well_formed())
     index = {r: i for i, r in enumerate(universe)}
     relations = {}
-    for kind in ("sp", "tm"):
+    for kind in (("sp", "tm", "stm") if common else ("sp", "tm")):
         rows = [[] for r in universe]
         for i, a in enumerate(universe):
             for j, b in enumerate(universe):
-                outputs = sum(1 << index[out] for out in compose(kind, a, b) if out in index)
+                if kind == "stm":
+                    candidates = set(compose("sp", a, b)) & set(compose("tm", a, b))
+                else:
+                    candidates = compose(kind, a, b)
+                outputs = sum(1 << index[out] for out in candidates if out in index)
                 if outputs:
                     rows[i].append((1 << j, outputs))
         relations[kind] = rows
@@ -37,7 +46,7 @@ def main():
 
     @lru_cache(maxsize=50000)
     def conj(kind, left, right):
-        if kind == "stm":
+        if kind == "stm" and not common:
             return conj("sp", left, right) & conj("tm", left, right)
         out = 0
         while left:
@@ -71,6 +80,9 @@ def main():
     for name, value in formulas.items():
         names.setdefault(value, name)
     fs = list((name, value) for value, name in names.items())
+    if common:
+        fs = list(atoms.items())
+        print(json.dumps({"stm": "common split", "family": "atoms"}))
     print(json.dumps({"scope": "bounded interpretation; not a proof", "resources": len(universe),
                       "formulas": len(fs), "bounds": __doc__}, sort_keys=True), flush=True)
 
@@ -118,7 +130,7 @@ def main():
     # direction of strong-temporal associativity.
     found = set()
     checked = 0
-    for family in (list(atoms.items()), fs):
+    for family in ([fs] if common else [list(atoms.items()), fs]):
         for (np, p), (nq, q), (nr, r) in product(family, repeat=3):
             left = conj("stm", conj("stm", p, q), r)
             right = conj("stm", p, conj("stm", q, r))
@@ -142,7 +154,7 @@ def main():
         failures = set()
         checked = 0
         uniform = bullet == circle or bullet == "stm"
-        for family in (list(atoms.items()), fs):
+        for family in ([fs] if common else [list(atoms.items()), fs]):
             for (np, p), (nq, q), (nr, r) in product(family, repeat=3):
                 if conj(bullet, p, q) & ~conj(circle, p, q):
                     continue
@@ -168,7 +180,7 @@ def main():
     rng = Random(0)
     families = (product(atoms.items(), repeat=4),
                 (tuple(rng.choice(fs) for _ in range(4)) for _ in range(100000)))
-    for family in families:
+    for family in (families[:1] if common else families):
         for (np, p), (nq, q), (nr, r), (ns, s) in family:
             left = conj("stm", conj("sp", p, q), conj("sp", r, s))
             right = conj("sp", conj("stm", p, r), conj("stm", q, s))

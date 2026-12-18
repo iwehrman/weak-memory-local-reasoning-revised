@@ -3,7 +3,7 @@ From WMLR Require Import Expressions Languages Machine Separation RepairedSepara
   OperationalSemantics Assertions AssertionSemantics ConcreteAssertions PersistentAssertions
   PersistentRules Specifications InvariantFragment OwnedSafety OwnedCalculus OwnedHeap
   OwnedContainerEntailments AssertionResourceEquivalence AssertionUnits AssertionAlgebra
-  AssertionBarrierAlgebra.
+  AssertionBarrierAlgebra AssertionCellAlgebra OwnedDerivedRules.
 Import ListNotations.
 
 (** Exact all-processor LOAD-P and the corrected STORE-P (a store command,
@@ -59,16 +59,6 @@ Proof.
   rewrite update_same in HB; destruct (proj2 HB); [left; assumption |right; apply Hmarks; auto].
 Qed.
 
-Lemma alternative_points_to_writer active address value :
-  persistent_entails active (A.points_to address value) (writer_points_to address value).
-Proof.
-  intros s r HP; apply assertion_wand_free_in_original in HP;
-    [|cbn [A.points_to wand_free]; tauto].
-  destruct (points_to_requires_flushed _ _ _ _ _ HP)
-    as (loc & owner & E & Hi & [Hh [Hb [Hk Hm]]] & Hall).
-  eapply writer_points_to_from_shape; eassumption.
-Qed.
-
 Lemma alternative_writer_complete_points_to active address value s r :
   persistent_models active s r (writer_points_to address value) ->
   (forall i, ~ active i \/ complete (proj1_sig r) i) ->
@@ -100,36 +90,30 @@ Proof.
 Qed.
 
 Lemma alternative_strong_points_to_complete active address value tail s r :
-  persistent_models active s r (A.strong_temporal (writer_points_to address value) tail) ->
+  persistent_models active s r (A.Strong (writer_points_to address value) tail) ->
   (forall i, ~ active i \/ complete (proj1_sig r) i) ->
-  persistent_models active s r (A.strong_temporal (A.points_to address value) tail).
+  persistent_models active s r (A.Strong (A.points_to address value) tail).
 Proof.
-  intros [Hsp Htm] HM; split.
-  - destruct Hsp as (a & b & [Hmerge Hmarks] & HC & HP).
-    exists (assertion_add_marks active a r),b; split.
-    + split; [exact Hmerge |intros i; cbn; rewrite (Hmarks i); tauto].
-    + split; [apply alternative_writer_complete_points_to |exact HP].
-      * apply assertion_models_add_marks,HC.
-      * intros i; destruct (HM i); [left; assumption |right; right; assumption].
-  - destruct Htm as (a & b & [Hstable [Hmerge [Hbefore Hmarks]]] & HC & HP).
-    exists (assertion_add_marks active a r),b; split.
-    + split; [exact Hstable |split; [exact Hmerge |split; [exact Hbefore |]]].
-      intros i; cbn; rewrite (Hmarks i); tauto.
-    + split; [apply alternative_writer_complete_points_to |exact HP].
-      * apply assertion_models_add_marks,HC.
-      * intros i; destruct (HM i); [left; assumption |right; right; assumption].
+  intros (a & b & [[M U] [S [T [V W]]]] & HC & HP) HM.
+  exists (assertion_add_marks active a r),b; split.
+  - split.
+    + split; [exact M |intros i; cbn; rewrite (U i); tauto].
+    + split; [exact S |split; [exact T |split; [exact V |]]].
+      intros i; cbn; rewrite (W i); tauto.
+  - split; [apply alternative_writer_complete_points_to |exact HP].
+    + apply assertion_models_add_marks,HC.
+    + intros i; destruct (HM i); [left; assumption |right; right; assumption].
 Qed.
 
 Lemma alternative_points_to_strong_frame active address value tail s r :
-  persistent_models active s r (A.strong_temporal (A.points_to address value) tail) <->
+  persistent_models active s r (A.Strong (A.points_to address value) tail) <->
   persistent_models active s r
-    (A.Spatial alternative_all_barriers (A.strong_temporal (writer_points_to address value) tail)).
+    (A.Spatial alternative_all_barriers (A.Strong (writer_points_to address value) tail)).
 Proof.
   rewrite alternative_all_barriers_frame; split.
-  - intros H; split.
-    + eapply assertion_conjunction_mono with (kind := StrongKind);
-        [apply alternative_points_to_writer |intros t a HP; exact HP |exact H].
-    + destruct H as [(a & b & Hsp & HC & HP) Htm]; intros i.
+  - intros (a & b & [Hsp Htm] & HC & HP); split.
+    + exists a,b; split; [auto |split; [eapply alternative_points_to_writer; exact HC |exact HP]].
+    + intros i.
       destruct (alternative_points_to_complete _ _ _ _ _ HC i); [left; assumption |].
       right; apply (proj2 Hsp); left; assumption.
   - intros [H HM]; apply alternative_strong_points_to_complete; assumption.
@@ -149,31 +133,31 @@ Proof.
     intros i; destruct (HM i); [left; assumption |right; right; assumption].
 Qed.
 
-Theorem owned_derive_load_points_to active invariant mode address value annotation tail x :
+Theorem owned_derive_load_points_to active invariant address value annotation tail x :
   ~ In x (A.fv invariant) -> ~ In x (expr_fv address ++ expr_fv value ++ A.fv tail) ->
-  owned_derivation active invariant mode
-    (A.strong_temporal (A.points_to address value) tail)
+  owned_derivation active invariant
+    (A.Strong (A.points_to address value) tail)
     (C.Prim (C.Common (S.Load x address)) annotation)
-    (A.And (A.strong_temporal (A.points_to address value) tail) (A.Pure (BEq (EVar x) value))).
+    (A.And (A.Strong (A.points_to address value) tail) (A.Pure (BEq (EVar x) value))).
 Proof.
   intros HJ Hfresh; eapply OwnedConsequence with
-    (pre' := A.Spatial alternative_all_barriers (A.strong_temporal (writer_points_to address value) tail)).
+    (pre' := A.Spatial alternative_all_barriers (A.Strong (writer_points_to address value) tail)).
   - intros s r H; apply alternative_points_to_strong_frame,H.
-  - apply OwnedFrameSP; [apply OwnedLoadAny; assumption |].
+  - apply OwnedFrameSP; [apply owned_derive_tailed_load_any; assumption |].
     intros y Hy Hfv; cbn [alternative_all_barriers A.fv expr_fv] in Hfv; contradiction.
   - intros s r (a & b & Hsp & HA & HP & Hb); split; [|exact Hb].
     apply alternative_points_to_strong_frame; exists a,b; auto.
 Qed.
 
-Theorem owned_derive_store_points_to active invariant mode address old value annotation tail :
-  owned_derivation active invariant mode
-    (A.strong_temporal (A.points_to address old) tail)
+Theorem owned_derive_store_points_to active invariant address old value annotation tail :
+  owned_derivation active invariant
+    (A.Strong (A.points_to address old) tail)
     (C.Prim (C.Common (S.Store address value)) annotation)
-    (A.Temporal (A.strong_temporal (A.points_to address old) tail)
+    (A.Temporal (A.Strong (A.points_to address old) tail)
       (A.LeadsTo address annotation value)).
 Proof.
   eapply OwnedConsequence with
-    (pre' := A.Spatial alternative_all_barriers (A.strong_temporal (writer_points_to address old) tail)).
+    (pre' := A.Spatial alternative_all_barriers (A.Strong (writer_points_to address old) tail)).
   - intros s r H; apply alternative_points_to_strong_frame,H.
   - apply OwnedFrameSP; [apply OwnedStoreAny |intros x H; contradiction].
   - intros s r H; apply alternative_all_barriers_temporal_left in H.

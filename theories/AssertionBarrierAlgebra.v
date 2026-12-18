@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation StableCompatibility
   RepairedSeparation GeneralizedFlushing Assertions AssertionSemantics ConcreteAssertions
@@ -164,9 +165,9 @@ Qed.
 (** E8 for the independent-witness abbreviation; no associativity of that
     abbreviation is used or claimed. *)
 Theorem assertion_barrier_distributes_strong active p q annotation s r :
-  persistent_models active s r (A.Temporal (A.strong_temporal p q) (A.Barrier annotation)) <->
+  persistent_models active s r (A.Temporal (historical_strong p q) (A.Barrier annotation)) <->
   persistent_models active s r
-    (A.strong_temporal (A.Temporal p (A.Barrier annotation)) (A.Temporal q (A.Barrier annotation))).
+    (historical_strong (A.Temporal p (A.Barrier annotation)) (A.Temporal q (A.Barrier annotation))).
 Proof.
   split.
   - intros H; split.

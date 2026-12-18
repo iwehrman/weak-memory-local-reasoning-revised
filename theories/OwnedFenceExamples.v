@@ -4,27 +4,25 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
   PersistentAssertions PersistentRules Specifications Safety OwnershipProtocol TemporalSafety InvariantFragment
   OwnedSafety OwnedAdequacy OwnedAcceptance OwnedCalculus OwnedDerivedRules OwnedHeap
   OwnedContainerEntailments AssertionAlgebra AssertionUnits.
+From WMLR Require Import AssertionDerivation OwnedAssertionRules.
 Import ListNotations.
 
 (** Independent queue item 5.2, using the existing program calculus only.
-    A framed fence appends its barrier to any assertion, in either mode. *)
-Lemma owned_derive_fence_after active invariant mode pre annotation :
-  owned_derivation active invariant mode pre
+    A framed fence appends its barrier to any assertion, using the strong left frame. *)
+Lemma owned_derive_fence_after active invariant pre annotation :
+  owned_derivation active invariant pre
     (C.Prim (C.Common S.Fence) annotation) (A.Temporal pre (A.Barrier annotation)).
 Proof.
-  destruct mode; [|apply OwnedWeaken]; eapply OwnedConsequence with (pre' := A.Temporal pre A.Emp).
-  - intros s r H; apply (proj2 (assertion_unit_temporal_right _ _ _ _)),H.
-  - apply OwnedFrameTM; [apply OwnedFence |intros x H; contradiction].
-  - intros s r H; exact H.
-  - intros s r H; apply (proj2 (assertion_unit_temporal_right _ _ _ _)),H.
-  - apply OwnedFrameTM; [apply OwnedFence |intros x H; contradiction].
-  - intros s r H; exact H.
+  eapply owned_assertion_consequence with (pre' := A.Strong pre A.Emp);
+    [apply (AssertUnitRight active SepStrong Backward)
+    |apply OwnedFrameStrong; [apply OwnedFence |intros x H; contradiction]
+    |apply AssertStrongTemporal].
 Qed.
 
 (** Arbitrary positive cell address, integer values, active issuing
-    processor, invariant and ownership mode. No new program rule. *)
-Theorem owned_derive_store_fence_cell active invariant mode loc old next actor : active actor ->
-  owned_derivation active invariant mode (container_cell loc old)
+    processor and invariant. *)
+Theorem owned_derive_store_fence_cell active invariant loc old next actor : active actor ->
+  owned_derivation active invariant (container_cell loc old)
     (C.Seq (store_command actor loc next) (C.Prim (C.Common S.Fence) (EVal (Z.pos actor))))
     (container_cell loc next).
 Proof.
@@ -35,9 +33,9 @@ Proof.
     apply container_history_complete,Hi.
 Qed.
 
-Corollary owned_store_fence_cell_valid active invariant mode loc old next actor :
+Corollary owned_store_fence_cell_valid active invariant loc old next actor :
   invariant_fragment invariant -> two_active_processors active -> active actor ->
-  owned_valid active mode invariant (container_cell loc old)
+  owned_valid active invariant (container_cell loc old)
     (C.Seq (store_command actor loc next) (C.Prim (C.Common S.Fence) (EVal (Z.pos actor))))
     (container_cell loc next).
 Proof. intros HJ Htwo Hi; apply owned_calculus_sound; [exact HJ |exact Htwo |apply owned_derive_store_fence_cell,Hi]. Qed.
@@ -69,7 +67,7 @@ Proof.
 Qed.
 
 Theorem owned_plain_store_cell_invalid mode loc old next :
-  ~ owned_valid two_processors mode A.Emp (container_cell loc old)
+  ~ valid_in two_processors mode A.Emp (container_cell loc old)
     (store_command 1%positive loc next) (container_cell loc next).
 Proof.
   intros Hvalid; pose proof (Hvalid initial_registers (fence_cell_initial loc old)
@@ -87,11 +85,11 @@ Proof.
   rewrite Hbuffers in Hwhole; inversion Hwhole.
 Qed.
 
-Corollary owned_plain_store_cell_not_derivable mode loc old next :
-  ~ owned_derivation two_processors A.Emp mode (container_cell loc old)
+Corollary owned_plain_store_cell_not_derivable loc old next :
+  ~ owned_derivation two_processors A.Emp (container_cell loc old)
     (store_command 1%positive loc next) (container_cell loc next).
 Proof.
-  intros H; apply (owned_plain_store_cell_invalid mode loc old next),owned_calculus_sound;
+  intros H; apply (owned_plain_store_cell_invalid DisjointMode loc old next),owned_calculus_sound;
     [constructor |apply acceptance_two_active |exact H].
 Qed.
 

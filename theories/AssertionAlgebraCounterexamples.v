@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation StableCompatibility
   RepairedSeparation Assertions AssertionSemantics ConcreteAssertions PersistentAssertions
@@ -23,7 +24,7 @@ Lemma algebra_bar_models s : persistent_models two_processors s algebra_bar alge
 Proof. apply marked_emp_barrier, bare_resource_models. Qed.
 
 Lemma algebra_bar_inner_models s :
-  persistent_models two_processors s algebra_bar (A.strong_temporal algebra_Q algebra_R).
+  persistent_models two_processors s algebra_bar (historical_strong algebra_Q algebra_R).
 Proof.
   eapply assertion_conjunction_mono with (kind := StrongKind) (p := algebra_Q) (q := A.Emp).
   - intros t r H; exact H.
@@ -32,7 +33,7 @@ Proof.
 Qed.
 
 Lemma algebra_pending_inner_models s :
-  persistent_models two_processors s algebra_pending (A.strong_temporal algebra_Q algebra_R).
+  persistent_models two_processors s algebra_pending (historical_strong algebra_Q algebra_R).
 Proof.
   assert (H : persistent_models two_processors s algebra_pending (A.Temporal algebra_Q algebra_W)).
   { apply owned_enqueue_temporal_post; [apply algebra_bar_models |intros j Hne [v H]; contradiction]. }
@@ -67,7 +68,7 @@ Qed.
 
 Theorem assertion_strong_associativity_right_model s :
   persistent_models two_processors s algebra_whole
-    (A.strong_temporal algebra_P (A.strong_temporal algebra_Q algebra_R)).
+    (historical_strong algebra_P (historical_strong algebra_Q algebra_R)).
 Proof.
   split.
   - exists algebra_whole,algebra_bar; split; [apply algebra_whole_spatial_bar |].
@@ -78,7 +79,7 @@ Qed.
 
 Lemma assertion_strong_associativity_left_spatial_not_model s :
   ~ persistent_models two_processors s algebra_whole
-    (A.Spatial (A.strong_temporal algebra_P algebra_Q) algebra_R).
+    (A.Spatial (historical_strong algebra_P algebra_Q) algebra_R).
 Proof.
   intros (a & b & [[Hdis [Hheap [Hbuffers Hblocks]]] Hmarks] & [_ Hbar] & HR).
   assert (Ha : buffers (resource_memory two_processors a) 1%positive = []).
@@ -102,7 +103,7 @@ Qed.
 
 Theorem assertion_strong_associativity_left_not_model s :
   ~ persistent_models two_processors s algebra_whole
-    (A.strong_temporal (A.strong_temporal algebra_P algebra_Q) algebra_R).
+    (historical_strong (historical_strong algebra_P algebra_Q) algebra_R).
 Proof. intros [H _]; exact (assertion_strong_associativity_left_spatial_not_model s H). Qed.
 
 Theorem assertion_associativity_countermodel_environment mode s :
@@ -117,8 +118,8 @@ Qed.
 
 Corollary assertion_strong_associativity_refuted :
   ~ persistent_entails two_processors
-    (A.strong_temporal algebra_P (A.strong_temporal algebra_Q algebra_R))
-    (A.strong_temporal (A.strong_temporal algebra_P algebra_Q) algebra_R).
+    (historical_strong algebra_P (historical_strong algebra_Q algebra_R))
+    (historical_strong (historical_strong algebra_P algebra_Q) algebra_R).
 Proof.
   intros H; apply (assertion_strong_associativity_left_not_model (fun _ => 0%Z)),H,
     assertion_strong_associativity_right_model.
@@ -127,10 +128,10 @@ Qed.
 (** T7 with both schematic connectives equal to strong-temporal. Even the
     stronger uniform inclusion premise is reflexivity for this instance. *)
 Corollary assertion_small_exchange_strong_refuted :
-  (forall p q, persistent_entails two_processors (A.strong_temporal p q) (A.strong_temporal p q)) /\
+  (forall p q, persistent_entails two_processors (historical_strong p q) (historical_strong p q)) /\
   ~ persistent_entails two_processors
-    (A.strong_temporal algebra_P (A.strong_temporal algebra_Q algebra_R))
-    (A.strong_temporal (A.strong_temporal algebra_P algebra_Q) algebra_R).
+    (historical_strong algebra_P (historical_strong algebra_Q algebra_R))
+    (historical_strong (historical_strong algebra_P algebra_Q) algebra_R).
 Proof. split; [intros p q s r H; exact H |apply assertion_strong_associativity_refuted]. Qed.
 
 (** E6 countermodel: no heap, no buffers, no marks. Opposite lock atoms
@@ -229,14 +230,14 @@ Qed.
     They are not introduced by future-aware wands or stable compatibility. *)
 Theorem assertion_strong_associativity_original_right_model s :
   models two_processors s algebra_whole
-    (A.strong_temporal algebra_P (A.strong_temporal algebra_Q algebra_R)).
+    (historical_strong algebra_P (historical_strong algebra_Q algebra_R)).
 Proof.
   apply assertion_wand_free_in_original; [repeat split; exact I |apply assertion_strong_associativity_right_model].
 Qed.
 
 Theorem assertion_strong_associativity_original_left_not_model s :
   ~ models two_processors s algebra_whole
-    (A.strong_temporal (A.strong_temporal algebra_P algebra_Q) algebra_R).
+    (historical_strong (historical_strong algebra_P algebra_Q) algebra_R).
 Proof.
   intros [(a & b & [[Hdis [Hheap [Hbuffers Hblocks]]] Hmarks] & [_ Hbar] & HR) _].
   assert (Ha : buffers (resource_memory two_processors a) 1%positive = []).

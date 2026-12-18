@@ -5,14 +5,14 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
   SpatialExchange Safety TemporalSafety RegionalResources InvariantFragment LockRepresentation
   OwnedSafety OwnedAdequacy OwnedResources OwnedFraming OwnedCalculus OwnedShareAdequacy
   OwnedShareResources OwnedShareInvariant OwnedShareStability OwnedShareUpdates
-  OwnedShare OwnedShareOverlapResources OwnedShareOverlapStability.
+  OwnedShare OwnedShareOverlapResources OwnedShareOverlapStability OwnedOverlapProjection CommandGuards.
 Import ListNotations.
 
 Theorem owned_safe_share_overlap active invariant n command s local big post :
   two_active_processors active -> invariant_fragment invariant -> assertion_lock_free active post ->
-  owned_safe active OverlapMode invariant n command s local post ->
+  safe_in active OverlapMode invariant n command s local post ->
   share_resource_decomposition active invariant s local big ->
-  owned_safe active OverlapMode A.Emp n command s big (A.Spatial invariant post).
+  safe_in active OverlapMode A.Emp n command s big (A.Spatial invariant post).
 Proof.
   intros Htwo Hfragment HQfree.
   assert (Hactive : exists i, active i) by (destruct Htwo as (i & j & Hi & Hj & Hne); eauto).
@@ -146,8 +146,8 @@ Qed.
 Theorem owned_share_overlap_valid active invariant pre command post :
   two_active_processors active -> invariant_fragment invariant ->
   assertion_lock_free active pre -> assertion_lock_free active post ->
-  owned_valid active OverlapMode invariant pre command post ->
-  owned_valid active OverlapMode A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
+  valid_in active OverlapMode invariant pre command post ->
+  valid_in active OverlapMode A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
 Proof.
   intros Htwo Hfragment HPfree HQfree Hvalid s big (retained & local & Hsp & HJ & HP) n.
   eapply owned_safe_share_overlap; [exact Htwo |exact Hfragment |exact HQfree |apply Hvalid,HP |].
@@ -157,9 +157,9 @@ Qed.
 Corollary owned_share_overlap_derivation_valid active invariant pre command post :
   two_active_processors active -> invariant_fragment invariant ->
   assertion_lock_free active pre -> assertion_lock_free active post ->
-  owned_derivation active invariant OverlapMode pre command post ->
-  owned_valid active OverlapMode A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
+  unlock_free command -> owned_derivation active invariant pre command post ->
+  valid_in active OverlapMode A.Emp (A.Spatial invariant pre) command (A.Spatial invariant post).
 Proof.
-  intros Htwo Hfragment HP HQ Hderive; apply owned_share_overlap_valid; try assumption.
-  apply owned_calculus_sound; assumption.
+  intros Htwo Hfragment HP HQ F Hderive; apply owned_share_overlap_valid; try assumption.
+  apply owned_valid_disjoint_overlap; [exact F |apply owned_calculus_sound; assumption].
 Qed.

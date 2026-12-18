@@ -7,7 +7,7 @@ Import ListNotations.
 
 Lemma nl_load_held_derived active pool actor flag x tail value :
   ~ In x (A.fv pool) -> ~ In x (A.fv tail) ->
-  owned_derivation active pool DisjointMode (nl_held actor (A.Spatial (nl_cell flag value) tail))
+  owned_derivation active pool (nl_held actor (A.Spatial (nl_cell flag value) tail))
     (nl_load actor flag x)
     (A.And (nl_held actor (A.Spatial (nl_cell flag value) tail)) (A.Pure (nl_is x value))).
 Proof.
@@ -21,7 +21,7 @@ Theorem nl_attempt_derived active pool actor flag x invariant rest :
   assertion_derivation active pool (A.Spatial (nl_component flag invariant) rest) ->
   assertion_derivation active (A.Spatial (nl_component flag invariant) rest) pool ->
   ~ In x (A.fv pool) -> ~ In x (A.fv invariant ++ A.fv rest) ->
-  owned_derivation active pool DisjointMode A.Emp (nl_attempt actor flag x) (nl_loop_invariant x invariant).
+  owned_derivation active pool A.Emp (nl_attempt actor flag x) (nl_loop_invariant x invariant).
 Proof.
   intros Hout Hin HJ HF; rewrite in_app_iff in HF.
   eapply OwnedSequence with (middle := nl_cases actor flag invariant rest).
@@ -52,7 +52,7 @@ Theorem nl_acquire_derived active pool actor flag x invariant rest :
   assertion_derivation active pool (A.Spatial (nl_component flag invariant) rest) ->
   assertion_derivation active (A.Spatial (nl_component flag invariant) rest) pool ->
   ~ In x (A.fv pool) -> ~ In x (A.fv invariant ++ A.fv rest) ->
-  owned_derivation active pool DisjointMode A.Emp (nl_acquire actor flag x) invariant.
+  owned_derivation active pool A.Emp (nl_acquire actor flag x) invariant.
 Proof.
   intros Hout Hin HJ HF; eapply OwnedSequence with (middle := nl_loop_invariant x invariant).
   - eapply owned_assertion_consequence; [apply AssertRefl |apply owned_assertion_set_emp,HJ |apply AssertOrRight].
@@ -64,7 +64,7 @@ Theorem nl_release_derived active pool actor flag invariant rest :
   assertion_derivation active pool (A.Spatial (nl_component flag invariant) rest) ->
   assertion_derivation active (A.Spatial (nl_component flag invariant) rest) pool ->
   assertion_derivation active (A.Spatial invariant invariant) (A.Pure BFalse) ->
-  owned_derivation active pool DisjointMode invariant (nl_release actor flag) A.Emp.
+  owned_derivation active pool invariant (nl_release actor flag) A.Emp.
 Proof.
   intros Hout Hin Hex; eapply OwnedSequence with
     (middle := nl_held actor (A.Spatial (nl_cell flag 1%Z) (A.Spatial invariant rest))).
@@ -108,7 +108,7 @@ Qed.
 
 Theorem named_lock_acquire_family active locks flag invariant actor x :
   In (flag,invariant) locks -> ~ In x (A.fv (nl_pool locks)) ->
-  owned_derivation active (nl_pool locks) DisjointMode A.Emp (nl_acquire actor flag x) invariant.
+  owned_derivation active (nl_pool locks) A.Emp (nl_acquire actor flag x) invariant.
 Proof.
   intros Hin Hfresh; destruct (nl_pool_focus active locks flag invariant Hin) as (rest & HF & Hout & Hback).
   eapply nl_acquire_derived; [exact Hout |exact Hback |exact Hfresh |intros H; apply Hfresh,HF,H].
@@ -116,7 +116,7 @@ Qed.
 
 Theorem named_lock_release_family active locks flag invariant actor : In (flag,invariant) locks ->
   assertion_derivation active (A.Spatial invariant invariant) (A.Pure BFalse) ->
-  owned_derivation active (nl_pool locks) DisjointMode invariant (nl_release actor flag) A.Emp.
+  owned_derivation active (nl_pool locks) invariant (nl_release actor flag) A.Emp.
 Proof.
   intros Hin Hex; destruct (nl_pool_focus active locks flag invariant Hin) as (rest & HF & Hout & Hback).
   eapply nl_release_derived; eassumption.

@@ -10,8 +10,8 @@ Theorem named_lock_family_valid active locks flag invariant actor x :
   Forall (fun item => invariant_fragment (snd item)) locks -> two_active_processors active ->
   In (flag,invariant) locks -> ~ In x (A.fv (nl_pool locks)) ->
   assertion_derivation active (A.Spatial invariant invariant) (A.Pure BFalse) ->
-  owned_valid active DisjointMode (nl_pool locks) A.Emp (nl_acquire actor flag x) invariant /\
-  owned_valid active DisjointMode (nl_pool locks) invariant (nl_release actor flag) A.Emp.
+  owned_valid active (nl_pool locks) A.Emp (nl_acquire actor flag x) invariant /\
+  owned_valid active (nl_pool locks) invariant (nl_release actor flag) A.Emp.
 Proof.
   intros Hfr Htwo Hin HF Hex; split; apply owned_calculus_sound;
     [apply nl_pool_fragment,Hfr |exact Htwo |apply named_lock_acquire_family; assumption
@@ -29,7 +29,7 @@ Lemma nl_two_pool_closed : A.fv (nl_pool nl_two_locks) = [].
 Proof. cbn [nl_two_locks nl_pool A.fv]; rewrite !nl_component_fv,!nl_cell_fv; reflexivity. Qed.
 
 Theorem named_lock_nested_derived :
-  owned_derivation two_processors (nl_pool nl_two_locks) DisjointMode A.Emp nl_nested A.Emp.
+  owned_derivation two_processors (nl_pool nl_two_locks) A.Emp nl_nested A.Emp.
 Proof.
   eapply OwnedSequence with (middle := nl_cell 2%positive 7%Z).
   - apply named_lock_acquire_family; [left; reflexivity |rewrite nl_two_pool_closed; tauto].
@@ -112,7 +112,7 @@ Proof.
   destruct (named_lock_two_initial_inhabited s) as [HJ [HK Hrest]].
   pose proof (proj1 (spatial_empty_right (Generalized nl_two_initial no_blocked))) as HS.
   destruct (owned_derivation_adequacy two_processors (nl_pool nl_two_locks) HF acceptance_two_active
-    DisjointMode _ _ _ named_lock_nested_derived n s _ last t final
+    _ _ _ named_lock_nested_derived n s _ last t final
     (empty_resource_value two_processors) nl_two_initial HE HJ HK HS HR) as [Hsafe Hdone].
   split; [exact Hsafe |intros HT].
   destruct (Hdone HT) as (local & pool & Hsplit & HP & [[Hfree Hpool] |[owner [[Hi Hheld] Ep]]]).

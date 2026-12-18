@@ -136,7 +136,7 @@ Qed.
 
 Theorem owned_lock_valid active mode invariant owner :
   two_active_processors active -> invariant_fragment invariant ->
-  owned_valid active mode invariant A.Emp (C.Prim C.Lock (EVal (Z.pos owner)))
+  valid_in active mode invariant A.Emp (C.Prim C.Lock (EVal (Z.pos owner)))
     (A.Temporal (A.Spatial (A.Lock (EVal (Z.pos owner))) invariant)
       (A.Barrier (EVal (Z.pos owner)))).
 Proof.
@@ -237,7 +237,7 @@ Theorem owned_unlock_valid active invariant pre post owner :
   (forall s (r : resource active),
     persistent_models active s r (A.Temporal pre (A.Barrier (EVal (Z.pos owner)))) ->
     persistent_models active s r (A.Spatial invariant post)) ->
-  owned_valid active DisjointMode invariant (A.Spatial (A.Lock (EVal (Z.pos owner))) pre)
+  owned_valid active invariant (A.Spatial (A.Lock (EVal (Z.pos owner))) pre)
     (C.Prim C.Unlock (EVal (Z.pos owner))) post.
 Proof.
   intros Htwo Hfragment Hent s local HP n; destruct n; [exact I |].

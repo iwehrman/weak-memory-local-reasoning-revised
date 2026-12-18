@@ -19,6 +19,7 @@ theories/ResidualUniqueness.v
 theories/ExecutionExamples.v
 theories/Assertions.v
 theories/AssertionSemantics.v
+theories/HistoricalStrong.v
 theories/ConcreteAssertions.v
 theories/LockRepresentation.v
 theories/AssertionFlushing.v
@@ -105,6 +106,7 @@ theories/OwnedContainerEntailments.v
 theories/OwnedContainer.v
 theories/OwnedContainerTrace.v
 theories/OwnedExists.v
+theories/CommandGuards.v
 theories/OwnedCalculus.v
 theories/OwnedDerivedRules.v
 theories/OwnedBufferedLoad.v
@@ -148,6 +150,7 @@ theories/OwnedCommonSplit.v
 theories/OwnedCommonSplitExamples.v
 theories/AssertionCellAlgebra.v
 theories/AssertionLogicalRules.v
+theories/CommonAddresses.v
 theories/AssertionSoundness.v
 theories/AssertionCellSubstitution.v
 theories/AssertionDerivedRules.v
@@ -216,4 +219,13 @@ theories/HeapExtensionFootprint.v
 theories/BufferedDekkerAdequacy.v
 theories/BufferedPoolLimitations.v
 theories/BufferedPoolBarriers.v
+theories/CommonLaws.v
+theories/CommonAlgebra.v
+theories/CommonExchange.v
+theories/CommonRules.v
+theories/CommonForwarding.v
+theories/CommonRightFrame.v
+theories/OwnedOverlapProjection.v
+theories/CommonExchangeLimits.v
+theories/OrderedStore.v
 theories/Audit.v

@@ -7,7 +7,7 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
   FlushAttribution OwnedSafety OwnedAdequacy OwnedResources.
 Import ListNotations.
 
-(** Fixed checkpoint-5 acceptance tests, before a calculus for owned_valid. *)
+(** Fixed checkpoint-5 acceptance tests, before a calculus for valid_in. *)
 Definition acceptance_acquire := C.Prim C.Lock (EVal 1%Z).
 Definition acceptance_release := C.Prim C.Unlock (EVal 1%Z).
 Definition acceptance_invariant := writer_points_to (EVal 2%Z) (EVal 7%Z).
@@ -34,7 +34,7 @@ Definition acceptance_private_post := A.Temporal acceptance_private_pre
 Definition acceptance_holder_pre := A.Spatial (A.Lock (EVal 1%Z)) acceptance_invariant.
 
 Theorem owned_private_store_valid mode :
-  owned_valid two_processors mode acceptance_invariant acceptance_private_pre
+  valid_in two_processors mode acceptance_invariant acceptance_private_pre
     (store_command 2%positive 3%positive 9%Z) acceptance_private_post.
 Proof.
   intros s local HP n; destruct n; [exact I |]. intros later Hfuture.
@@ -67,7 +67,7 @@ Proof.
 Qed.
 
 Theorem owned_holder_skip_valid mode :
-  owned_valid two_processors mode acceptance_invariant acceptance_holder_pre halt acceptance_holder_pre.
+  valid_in two_processors mode acceptance_invariant acceptance_holder_pre halt acceptance_holder_pre.
 Proof. intros s local HP n; apply owned_done_safe, HP. Qed.
 
 Lemma acceptance_two_active : two_active_processors two_processors.
@@ -77,7 +77,7 @@ Proof. exists 1%positive, 2%positive; split; [left; reflexivity |].
 Definition acceptance_donation_invariant := A.Or A.Emp acceptance_invariant.
 
 Theorem owned_disjoint_donation_valid :
-  owned_valid two_processors DisjointMode acceptance_donation_invariant acceptance_holder_pre
+  owned_valid two_processors acceptance_donation_invariant acceptance_holder_pre
     acceptance_release A.Emp.
 Proof.
   intros s local HP n; destruct n; [exact I |]. intros later Hfuture.
@@ -168,7 +168,7 @@ Proof.
 Qed.
 
 Theorem owned_overlap_donation_invalid :
-  ~ owned_valid two_processors OverlapMode acceptance_donation_invariant acceptance_holder_pre
+  ~ valid_in two_processors OverlapMode acceptance_donation_invariant acceptance_holder_pre
     acceptance_release A.Emp.
 Proof.
   intros Hvalid; pose proof (Hvalid initial_registers acceptance_holder
@@ -193,7 +193,7 @@ Proof.
 Qed.
 
 Theorem owned_foreign_barrier_invalid mode :
-  ~ owned_valid two_processors mode acceptance_invariant A.Emp
+  ~ valid_in two_processors mode acceptance_invariant A.Emp
       (C.Seq acceptance_acquire acceptance_release) (A.Barrier (EVal 2%Z)).
 Proof.
   intros Hvalid.
@@ -253,7 +253,7 @@ Qed.
 
 Theorem owned_held_reacquire_safe active mode invariant n s local owner post :
   two_active_processors active -> lock_held active (resource_memory active local) owner ->
-  owned_safe active mode invariant n (C.Prim C.Lock (EVal (Z.pos owner))) s local post.
+  safe_in active mode invariant n (C.Prim C.Lock (EVal (Z.pos owner))) s local post.
 Proof.
   intros Hdomain Hheld; destruct n; [exact I |].
   intros later Hfuture; split; [intros [annotation H]; discriminate |].
@@ -388,10 +388,10 @@ Proof.
 Qed.
 
 Theorem owned_foreign_holder_both_safe mode s n :
-  owned_safe two_processors mode acceptance_invariant n halt s acceptance_holder acceptance_holder_pre /\
-  owned_safe two_processors mode acceptance_invariant n (store_command 2%positive 3%positive 9%Z)
+  safe_in two_processors mode acceptance_invariant n halt s acceptance_holder acceptance_holder_pre /\
+  safe_in two_processors mode acceptance_invariant n (store_command 2%positive 3%positive 9%Z)
     s acceptance_private acceptance_private_post /\
-  owned_safe two_processors mode acceptance_invariant n halt s acceptance_private_after acceptance_private_post.
+  safe_in two_processors mode acceptance_invariant n halt s acceptance_private_after acceptance_private_post.
 Proof.
   split; [apply owned_done_safe, acceptance_holder_models |]. split.
   - apply owned_private_store_valid, acceptance_cell_models.
@@ -403,7 +403,7 @@ Qed.
 Theorem owned_blocked_local_future_regression mode s :
   exists later : resource two_processors,
     resource_future two_processors acceptance_private_after later /\
-    (forall n, owned_safe two_processors mode acceptance_invariant n halt s later acceptance_private_post) /\
+    (forall n, safe_in two_processors mode acceptance_invariant n halt s later acceptance_private_post) /\
     (forall whole', ~ flush_at two_processors 2%positive acceptance_parallel_after whole').
 Proof.
   assert (Hflush : flush_at two_processors 2%positive (resource_memory two_processors acceptance_private_after)
@@ -428,7 +428,7 @@ Definition acceptance_split_frame : resource SplitLockWitness.active :=
 Theorem owned_split_token_not_vacuous mode invariant s post :
   owned_environment SplitLockWitness.active mode invariant s acceptance_split_local empty_memory
     acceptance_split_frame SplitLockWitness.whole (PoolHeld 1%positive) /\
-  ~ owned_safe SplitLockWitness.active mode invariant 1
+  ~ safe_in SplitLockWitness.active mode invariant 1
       (C.Prim (C.Common (S.Assert BFalse)) (EVal 1%Z)) s acceptance_split_local post.
 Proof.
   assert (Henv : owned_environment SplitLockWitness.active mode invariant s acceptance_split_local

@@ -130,8 +130,8 @@ Qed.
 
 Theorem owned_safe_stack_agrees active mode invariant n command s t local post variables :
   incl (A.fv invariant) variables -> incl (C.fv command) variables -> incl (A.fv post) variables ->
-  agrees variables s t -> owned_safe active mode invariant n command s local post ->
-  owned_safe active mode invariant n command t local post.
+  agrees variables s t -> safe_in active mode invariant n command s local post ->
+  safe_in active mode invariant n command t local post.
 Proof.
   intros HJ; revert command s t local; induction n;
     intros command s t local HC HQ Hagree Hsafe; [exact I |].

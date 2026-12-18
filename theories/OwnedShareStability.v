@@ -31,7 +31,7 @@ Lemma owned_share_preserves_invariant active invariant n command next s t local 
   lock_free (resource_memory active local) ->
   spatial (proj1_sig retained) (proj1_sig local) (proj1_sig big) ->
   memory_spatial (resource_memory active frame) (resource_memory active big) whole ->
-  owned_safe active DisjointMode invariant (S n) command s local post ->
+  owned_safe active invariant (S n) command s local post ->
   program_step active action command (State s whole) next (State t whole') ->
   (match action with AcquireAction _ | ReleaseAction _ => False | _ => True end) ->
   persistent_models active t retained invariant.

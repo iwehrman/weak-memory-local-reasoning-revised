@@ -8,7 +8,7 @@ Import ListNotations.
 (** The already derived ownership-transfer container, now under emp.
     SHARE is a semantic theorem; no program constructor is added. *)
 Theorem owned_container_share_valid :
-  owned_valid two_processors DisjointMode A.Emp container_invariant container_program container_invariant.
+  owned_valid two_processors A.Emp container_invariant container_program container_invariant.
 Proof.
   eapply owned_consequence_valid with (pre' := A.Spatial container_invariant A.Emp)
     (post' := A.Spatial container_invariant A.Emp).
@@ -20,7 +20,7 @@ Proof.
 Qed.
 
 Theorem owned_container_share_framed_valid :
-  owned_valid two_processors DisjointMode A.Emp (A.Spatial container_foreign container_invariant)
+  owned_valid two_processors A.Emp (A.Spatial container_foreign container_invariant)
     container_program (A.Spatial container_foreign container_invariant).
 Proof.
   apply owned_spatial_frame_valid; [exact owned_container_share_valid |intros x _ H; contradiction].

@@ -6,7 +6,7 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
 Import ListNotations.
 
 (** Only the proof's source environment is projected. The target frame is
-    retained exactly across each action, as required by owned_safe. *)
+    retained exactly across each action, as required by safe_in. *)
 Definition share_cut_heap (frame pool : memory) : memory :=
   Memory (fun loc => match shared_heap pool loc with Some _ => None |None => shared_heap frame loc end)
     (buffers frame) (blocked frame).

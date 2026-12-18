@@ -240,7 +240,7 @@ Theorem owned_container_completed_restores s n last t final :
     lock_free final /\ persistent_full_satisfies two_processors t pool container_invariant.
 Proof.
   intros Hrun Hterminal; eapply (proj2 (owned_emp_derivation_restores _ _
-    container_invariant_fragment acceptance_two_active _ _ container_core_derived
+    container_invariant_fragment acceptance_two_active _ container_core_derived
     n s container_initial last t final (bare_resource two_processors) (container_pool_memory 7%Z)
     checkpoint_foreign_pending PoolFree (bare_resource_models _ _) (fun i H => H)
     (container_core_initial_environment s) Hrun)), Hterminal.
@@ -254,7 +254,7 @@ Theorem owned_retrying_container_completed_restores s n last t final :
     lock_free final /\ persistent_full_satisfies two_processors t pool container_invariant.
 Proof.
   intros Hrun Hterminal; eapply (proj2 (owned_emp_derivation_restores _ _
-    container_invariant_fragment acceptance_two_active _ _ container_retry_core_derived
+    container_invariant_fragment acceptance_two_active _ container_retry_core_derived
     n s container_initial last t final (bare_resource two_processors) (container_pool_memory 7%Z)
     checkpoint_foreign_pending PoolFree (bare_resource_models _ _) (fun i H => H)
     (container_core_initial_environment s) Hrun)), Hterminal.

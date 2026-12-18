@@ -21,7 +21,7 @@ Proof. intros Hfragment s r H; exact (proj2 (invariant_fragment_shape _ Hfragmen
 Theorem owned_share_all_runs active mode invariant pre command post :
   two_active_processors active -> invariant_fragment invariant ->
   assertion_lock_free active pre -> assertion_lock_free active post ->
-  owned_valid active mode invariant pre command post ->
+  valid_in active mode invariant pre command post ->
   forall s (initial : resource active) n last t final,
     persistent_models active s initial (A.Spatial invariant pre) ->
     execution active n command s (resource_memory active initial) last t final ->
@@ -38,7 +38,7 @@ Proof.
   { eapply spatial_free_union; [exact (proj1 Hsp)
       |exact (invariant_assertion_lock_free _ _ Hfragment _ _ HJ)
       |exact (HPfree _ _ HP)]. }
-  destruct (owned_valid_adequacy _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  destruct (valid_in_adequacy _ _ _ _ _ _ _ _ _ _ _ _ _ _
     Htwo Hfragment Hvalid HP Hfull Hfree (proj1 Hsp) Hrun) as [Habort Hlast].
   split; [exact Habort |]. intros Hdone.
   destruct (Hlast Hdone) as (local' & pool' & Hsp' & HQ & [Hrestored |Hheld]).
@@ -52,10 +52,10 @@ Proof.
       (HQfree _ _ HQ) Hheld).
 Qed.
 
-Corollary owned_share_derivation_all_runs active mode invariant pre command post :
+Corollary owned_share_derivation_all_runs active invariant pre command post :
   two_active_processors active -> invariant_fragment invariant ->
   assertion_lock_free active pre -> assertion_lock_free active post ->
-  owned_derivation active invariant mode pre command post ->
+  owned_derivation active invariant pre command post ->
   forall s (initial : resource active) n last t final,
     persistent_models active s initial (A.Spatial invariant pre) ->
     execution active n command s (resource_memory active initial) last t final ->
@@ -64,6 +64,6 @@ Corollary owned_share_derivation_all_runs active mode invariant pre command post
       persistent_full_satisfies active t final (A.Spatial invariant post)).
 Proof.
   intros Htwo Hfragment HP HQ Hderive.
-  apply (owned_share_all_runs active mode invariant pre command post); try assumption.
+  apply (owned_share_all_runs active DisjointMode invariant pre command post); try assumption.
   apply owned_calculus_sound; assumption.
 Qed.

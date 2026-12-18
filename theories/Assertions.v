@@ -17,6 +17,7 @@ Inductive assertion : Type :=
 | LeadsTo (address contents : expr)
 | Spatial (lhs rhs : assertion)
 | Temporal (past future : assertion)
+| Strong (past future : assertion)
 | SpatialWand (premise conclusion : assertion)
 | TemporalWandLeft (past conclusion : assertion)
 | TemporalWandRight (conclusion future : assertion).
@@ -27,7 +28,7 @@ Fixpoint fv (p : assertion) : list ident :=
   | Emp | Barrier => []
   | LeadsTo address contents => expr_fv address ++ expr_fv contents
   | Exists x body | Forall x body => remove Nat.eq_dec x (fv body)
-  | Or lhs rhs | And lhs rhs | Spatial lhs rhs | Temporal lhs rhs
+  | Or lhs rhs | And lhs rhs | Spatial lhs rhs | Temporal lhs rhs | Strong lhs rhs
   | SpatialWand lhs rhs | TemporalWandLeft lhs rhs
   | TemporalWandRight lhs rhs => fv lhs ++ fv rhs
   end.
@@ -35,14 +36,11 @@ Fixpoint fv (p : assertion) : list ident :=
 Definition points_to (address contents : expr) : assertion :=
   Temporal (LeadsTo address contents) Barrier.
 
-Definition strong_temporal (past future : assertion) : assertion :=
-  And (Temporal past future) (Spatial past future).
-
 Definition temporal_reverse (future past : assertion) : assertion :=
   Temporal past future.
 
 Definition strong_temporal_reverse (future past : assertion) : assertion :=
-  strong_temporal past future.
+  Strong past future.
 
 End SequentialAssertion.
 
@@ -62,6 +60,7 @@ Inductive assertion : Type :=
 | LeadsTo (address processor contents : expr)
 | Spatial (lhs rhs : assertion)
 | Temporal (past future : assertion)
+| Strong (past future : assertion)
 | SpatialWand (premise conclusion : assertion)
 | TemporalWandLeft (past conclusion : assertion)
 | TemporalWandRight (conclusion future : assertion).
@@ -74,19 +73,16 @@ Fixpoint fv (p : assertion) : list ident :=
   | LeadsTo address processor contents =>
       expr_fv address ++ expr_fv processor ++ expr_fv contents
   | Exists x body | Forall x body => remove Nat.eq_dec x (fv body)
-  | Or lhs rhs | And lhs rhs | Spatial lhs rhs | Temporal lhs rhs
+  | Or lhs rhs | And lhs rhs | Spatial lhs rhs | Temporal lhs rhs | Strong lhs rhs
   | SpatialWand lhs rhs | TemporalWandLeft lhs rhs
   | TemporalWandRight lhs rhs => fv lhs ++ fv rhs
   end.
-
-Definition strong_temporal (past future : assertion) : assertion :=
-  And (Spatial past future) (Temporal past future).
 
 Definition temporal_reverse (future past : assertion) : assertion :=
   Temporal past future.
 
 Definition strong_temporal_reverse (future past : assertion) : assertion :=
-  strong_temporal past future.
+  Strong past future.
 
 (** Section 4.4.2. Choosing a fresh bound name prevents the existential
     processor variable from capturing variables in address or contents. *)

@@ -7,14 +7,14 @@ Import ListNotations.
 
 Theorem owned_share_overlap_store_fence active invariant loc old next actor :
   invariant_fragment invariant -> two_active_processors active -> active actor ->
-  owned_valid active OverlapMode A.Emp
+  valid_in active OverlapMode A.Emp
     (A.Spatial invariant (writer_points_to (EVal (Z.pos loc)) (EVal old)))
     (C.Seq (store_command actor loc next) (C.Prim (C.Common S.Fence) (EVal (Z.pos actor))))
     (A.Spatial invariant (writer_points_to (EVal (Z.pos loc)) (EVal next))).
 Proof.
   intros Hfragment Htwo Hi; apply owned_share_overlap_derivation_valid;
     [exact Htwo |exact Hfragment |apply invariant_assertion_lock_free,InvariantCell
-      |apply invariant_assertion_lock_free,InvariantCell |apply owned_derive_store_fence_cell,Hi].
+      |apply invariant_assertion_lock_free,InvariantCell |split; exact I |apply owned_derive_store_fence_cell,Hi].
 Qed.
 
 Definition share_example_owned := acceptance_cell 2%positive 7%Z 1%positive (or_introl eq_refl).

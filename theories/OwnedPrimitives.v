@@ -20,7 +20,7 @@ Lemma owned_primitive_rule active mode invariant pre primitive annotation post :
       owned_environment active mode invariant t local' pool' frame whole' phase' /\
       owned_update active (primitive_action primitive actor) phase phase' local pool local' pool' /\
       persistent_models active t local' post) ->
-  owned_valid active mode invariant pre (C.Prim primitive annotation) post.
+  valid_in active mode invariant pre (C.Prim primitive annotation) post.
 Proof.
   intros HnotSkip Hnoabort Haction s local HP n; destruct n; [exact I |].
   intros later Hfuture.
@@ -47,7 +47,7 @@ Qed.
 
 Theorem owned_assignment_valid active mode invariant post x rhs annotation :
   ~ In x (A.fv invariant) ->
-  owned_valid active mode invariant (assertion_subst x rhs post)
+  valid_in active mode invariant (assertion_subst x rhs post)
     (C.Prim (C.Common (S.Assign x rhs)) annotation) post.
 Proof.
   intros Hfresh; apply owned_primitive_rule; [discriminate | |].
@@ -58,7 +58,7 @@ Proof.
 Qed.
 
 Theorem owned_assume_valid active mode invariant pre condition annotation :
-  owned_valid active mode invariant (A.Or (A.Pure (BNot condition)) pre)
+  valid_in active mode invariant (A.Or (A.Pure (BNot condition)) pre)
     (C.Prim (C.Common (S.Assume condition)) annotation) pre.
 Proof.
   apply owned_primitive_rule; [discriminate | |].
@@ -70,7 +70,7 @@ Proof.
 Qed.
 
 Theorem owned_assert_valid active mode invariant pre condition annotation :
-  owned_valid active mode invariant (A.And (A.Pure condition) pre)
+  valid_in active mode invariant (A.And (A.Pure condition) pre)
     (C.Prim (C.Common (S.Assert condition)) annotation) pre.
 Proof.
   apply owned_primitive_rule; [discriminate | |].
@@ -112,7 +112,7 @@ Proof.
 Qed.
 
 Theorem owned_fence_valid active mode invariant annotation :
-  owned_valid active mode invariant A.Emp
+  valid_in active mode invariant A.Emp
     (C.Prim (C.Common S.Fence) annotation) (A.Barrier annotation).
 Proof.
   apply owned_primitive_rule; [discriminate | |].
@@ -127,7 +127,7 @@ Proof.
 Qed.
 
 Theorem owned_fence_general_valid active mode invariant pre annotation :
-  owned_valid active mode invariant pre
+  valid_in active mode invariant pre
     (C.Prim (C.Common S.Fence) annotation) (A.Temporal pre (A.Barrier annotation)).
 Proof.
   apply owned_primitive_rule; [discriminate | |].

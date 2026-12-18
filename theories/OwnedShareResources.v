@@ -3,7 +3,7 @@ From WMLR Require Import Expressions Languages Machine BufferRelations OrderedBu
   RepairedSeparation GeneralizedFlushing FrameDecomposition OperationalSemantics ProgramSteps
   Assertions AssertionSemantics ConcreteAssertions PersistentAssertions AssertionResourceEquivalence
   OwnershipProtocol PrivateOwnership SpatialExchange Safety TemporalSafety InvariantFragment
-  LockRepresentation OwnedSafety OwnedAdequacy OwnedResources OwnedFraming OwnedShareAdequacy.
+  LockRepresentation OwnedSafety OwnedAdequacy OwnedResources OwnedFraming.
 Import ListNotations.
 
 Definition spatial_output_resource active (a b : resource active) m

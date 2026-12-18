@@ -137,11 +137,11 @@ Proof.
 Qed.
 
 Theorem owned_safe_spatial_frame active mode invariant n command s local post retained big frame_assertion :
-  owned_safe active mode invariant n command s local post ->
+  safe_in active mode invariant n command s local post ->
   frame_variable_condition command frame_assertion ->
   persistent_models active s retained frame_assertion ->
   spatial (proj1_sig retained) (proj1_sig local) (proj1_sig big) ->
-  owned_safe active mode invariant n command s big (A.Spatial frame_assertion post).
+  safe_in active mode invariant n command s big (A.Spatial frame_assertion post).
 Proof.
   revert command s local retained big; induction n;
     intros command s local retained big Hsafe Hvariables HR Hinner; [exact I |].
@@ -183,9 +183,9 @@ Proof.
 Qed.
 
 Theorem owned_spatial_frame_valid active mode invariant pre command post frame_assertion :
-  owned_valid active mode invariant pre command post ->
+  valid_in active mode invariant pre command post ->
   frame_variable_condition command frame_assertion ->
-  owned_valid active mode invariant (A.Spatial frame_assertion pre) command (A.Spatial frame_assertion post).
+  valid_in active mode invariant (A.Spatial frame_assertion pre) command (A.Spatial frame_assertion post).
 Proof.
   intros Hvalid Hvariables s big (retained & local & Hinner & HR & HP) n.
   eapply owned_safe_spatial_frame; [apply Hvalid, HP |exact Hvariables |exact HR |exact Hinner].
@@ -288,11 +288,11 @@ Qed.
 
 Theorem owned_safe_temporal_frame active invariant n command s local post retained big frame_assertion :
   invariant_fragment invariant ->
-  owned_safe active OverlapMode invariant n command s local post ->
+  safe_in active OverlapMode invariant n command s local post ->
   frame_variable_condition command frame_assertion ->
   persistent_models active s retained frame_assertion ->
   repaired_temporal active (proj1_sig retained) (proj1_sig local) (proj1_sig big) ->
-  owned_safe active OverlapMode invariant n command s big (A.Temporal frame_assertion post).
+  safe_in active OverlapMode invariant n command s big (A.Temporal frame_assertion post).
 Proof.
   intros Hfragment; revert command s local retained big; induction n;
     intros command s local retained big Hsafe Hvariables HR Hinner; [exact I |].
@@ -332,9 +332,9 @@ Qed.
 
 Theorem owned_temporal_frame_valid active invariant pre command post frame_assertion :
   invariant_fragment invariant ->
-  owned_valid active OverlapMode invariant pre command post ->
+  valid_in active OverlapMode invariant pre command post ->
   frame_variable_condition command frame_assertion ->
-  owned_valid active OverlapMode invariant (A.Temporal frame_assertion pre) command (A.Temporal frame_assertion post).
+  valid_in active OverlapMode invariant (A.Temporal frame_assertion pre) command (A.Temporal frame_assertion post).
 Proof.
   intros Hfragment Hvalid Hvariables s big (retained & local & Hinner & HR & HP) n.
   eapply owned_safe_temporal_frame; [exact Hfragment |apply Hvalid, HP |exact Hvariables |exact HR |exact Hinner].

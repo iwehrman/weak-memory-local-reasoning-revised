@@ -63,3 +63,25 @@ Proof.
   - intros i H; apply Hblocks in H; destruct H; [exact (Hak i H) |exact (Hbk i H)].
   - apply Hmarks; right; exact Hbm.
 Qed.
+
+From WMLR Require Import ConcreteAssertions.
+Lemma alternative_points_to_writer active address value :
+  persistent_entails active (A.points_to address value) (writer_points_to address value).
+Proof.
+  intros s r HP; apply assertion_wand_free_in_original in HP;
+    [|cbn [A.points_to wand_free]; tauto].
+  destruct (points_to_requires_flushed _ _ _ _ _ HP)
+    as (loc & owner & E & Hi & [Hh [Hb [Hk Hm]]] & Hall).
+  eapply writer_points_to_from_shape; eassumption.
+Qed.
+
+Lemma assertion_cell_spatial_temporal active address other old next :
+  persistent_entails active
+    (A.Spatial (writer_points_to address old) (writer_points_to other next))
+    (A.Temporal (writer_points_to address old) (writer_points_to other next)).
+Proof.
+  intros s r (a & b & S & P & Q).
+  destruct (writer_points_to_shape _ _ _ _ _ P) as (l & i & _ & _ & _ & B & _).
+  destruct (writer_points_to_shape _ _ _ _ _ Q) as (m & j & _ & _ & _ & C & _).
+  exists a,b; split; [apply assertion_spatial_empty_buffers_temporal; assumption |auto].
+Qed.

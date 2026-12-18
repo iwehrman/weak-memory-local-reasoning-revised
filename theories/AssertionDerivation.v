@@ -3,14 +3,11 @@ From WMLR Require Import Expressions Machine Assertions AssertionSemantics
   AssertionSubstitution InvariantFragment.
 Import ListNotations.
 
-(** Paper checkpoint 4B: the approved 47-constructor assertion basis.
-    [AssertionSoundness.v] proves soundness for the full interpretation;
-    [OwnedAssertionRules.v] supplies derived CONS/UNLOCK interfaces.
-    The grammar and interpretation of assertions are unchanged. *)
-Inductive assertion_separator := SepSpatial | SepTemporal.
+(** The three resource conjunctions share the structural rules. *)
+Inductive assertion_separator := SepSpatial | SepTemporal | SepStrong.
 
 Definition separate kind p q :=
-  match kind with SepSpatial => A.Spatial p q | SepTemporal => A.Temporal p q end.
+  match kind with SepSpatial => A.Spatial p q | SepTemporal => A.Temporal p q | SepStrong => A.Strong p q end.
 
 (** An equivalence schema supplies two rules, indexed by direction. *)
 Inductive assertion_direction := Forward | Backward.
@@ -24,6 +21,34 @@ Fixpoint pure_assumptions (conditions : list bexpr) : A.assertion :=
   | [] => A.Pure BTrue
   | b :: rest => A.And (A.Pure b) (pure_assumptions rest)
   end.
+
+(** A finite upper bound, certified by syntax. An arbitrary assertion
+    may be paired with a known empty bound. Pure tests constrain stacks. *)
+Inductive addresses : A.assertion -> list expr -> Prop :=
+| AddrEmp : addresses A.Emp []
+| AddrBarrier i : addresses (A.Barrier i) []
+| AddrLock i : addresses (A.Lock i) []
+| AddrWrite e i v : addresses (A.LeadsTo e i v) [e]
+| AddrPointsTo e v : addresses (A.points_to e v) [e]
+| AddrCell e v : addresses (writer_points_to e v) [e]
+| AddrSeparate k p q xs ys : addresses p xs -> addresses q ys ->
+    addresses (separate k p q) (xs ++ ys)
+| AddrGuard p b xs : addresses p xs -> addresses (A.And p (A.Pure b)) xs
+| AddrTest b p xs : addresses p xs -> addresses (A.And (A.Pure b) p) xs
+| AddrOr p q xs ys : addresses p xs -> addresses q ys ->
+    addresses (A.Or p q) (xs ++ ys).
+
+Definition inequalities (xs ys : list expr) :=
+  flat_map (fun x => map (fun y => BNot (BEq x y)) ys) xs.
+
+Inductive address_guard : A.assertion -> A.assertion -> list bexpr -> Prop :=
+| GuardLeft p q : addresses p [] -> address_guard p q []
+| GuardRight p q : addresses q [] -> address_guard p q []
+| GuardBoth p q xs ys : addresses p xs -> addresses q ys ->
+    address_guard p q (inequalities xs ys).
+
+Definition guarded (conditions : list bexpr) (p : A.assertion) :=
+  match conditions with [] => p | _ => A.And (pure_assumptions conditions) p end.
 
 (** No constructor takes [persistent_entails], satisfaction, safety or
     validity as a premise. The only semantic oracle concerns booleans;
@@ -127,8 +152,6 @@ Inductive assertion_derivation (active : processor_domain) : A.assertion -> A.as
         (separate kind (A.Temporal p (A.Barrier annotation)) (A.Temporal q (A.Barrier annotation))))
       (assertion_target direction (A.Temporal (separate kind p q) (A.Barrier annotation))
         (separate kind (A.Temporal p (A.Barrier annotation)) (A.Temporal q (A.Barrier annotation))))
-| AssertBarrierSpatial p annotation :
-    assertion_derivation active (A.Temporal p (A.Barrier annotation)) (A.Spatial p (A.Barrier annotation))
 | AssertLockRight direction p annotation :
     assertion_derivation active
       (assertion_source direction (A.Temporal p (A.Lock annotation)) (A.Spatial p (A.Lock annotation)))
@@ -154,17 +177,22 @@ Inductive assertion_derivation (active : processor_domain) : A.assertion -> A.as
 | AssertPointsToWrite address value annotation :
     (forall s, exists owner, eval_expr s annotation = Z.pos owner /\ active owner) ->
     assertion_derivation active (A.points_to address value) (A.LeadsTo address annotation value)
-| AssertCellsSeparate direction address other old next :
+| AssertCellsTemporal address other old next :
     assertion_derivation active
-      (A.And (A.Pure (BNot (BEq address other)))
-        (assertion_source direction
-          (A.Temporal (writer_points_to address old) (writer_points_to other next))
-          (A.Spatial (writer_points_to address old) (writer_points_to other next))))
-      (A.And (A.Pure (BNot (BEq address other)))
-        (assertion_target direction
-          (A.Temporal (writer_points_to address old) (writer_points_to other next))
-          (A.Spatial (writer_points_to address old) (writer_points_to other next))))
+      (A.Spatial (writer_points_to address old) (writer_points_to other next))
+      (A.Temporal (writer_points_to address old) (writer_points_to other next))
 | AssertCellOverwrite address old next :
     assertion_derivation active
       (A.Temporal (writer_points_to address old) (writer_points_to address next))
-      (writer_points_to address next).
+      (writer_points_to address next)
+| AssertStrongSpatial p q : assertion_derivation active (A.Strong p q) (A.Spatial p q)
+| AssertStrongTemporal p q : assertion_derivation active (A.Strong p q) (A.Temporal p q)
+| AssertExchange p q r t : assertion_derivation active
+    (A.Strong (A.Spatial p q) (A.Spatial r t))
+    (A.Spatial (A.Strong p r) (A.Strong q t))
+| AssertStrongOverTemporalLeft p q r : assertion_derivation active
+    (A.Strong p (A.Temporal q r)) (A.Temporal (A.Strong p q) r)
+| AssertStrongOverTemporalRight p q r : assertion_derivation active
+    (A.Strong (A.Temporal p q) r) (A.Temporal p (A.Strong q r))
+| AssertStrongIntro p q conditions : address_guard p q conditions ->
+    assertion_derivation active (guarded conditions (A.Temporal p q)) (A.Strong p q).

@@ -4,6 +4,8 @@ From WMLR Require Import Expressions Languages Machine BufferRelations Separatio
   PersistentAssertions PersistentRules AssertionSubstitution Safety Specifications TemporalSafety RegionalResources
   InvariantFragment OwnedSafety OwnedHeap OwnedCalculus OwnedDerivedRules StrongTemporalCounterexample
   OwnedContainerEntailments OwnedContainer OwnedContainerDerivation.
+From WMLR Require Import AssertionDerivation AssertionDerivedRules AssertionRearrangements
+  AssertionClientRules OwnedAssertionRules OwnedContainerAssertions OwnedLoopRules OwnedRetryRules.
 Import ListNotations.
 
 Definition container_done value := BEq (EVar 1) (EVal value).
@@ -20,46 +22,55 @@ Proof.
     (agrees_update_irrelevant _ _ _ _ Hfresh) r)), HP.
 Qed.
 
-Lemma container_set_retry_derived mode pre post : ~ In 1 (A.fv pre) ->
-  owned_derivation two_processors container_invariant mode pre (container_set_done 0%Z)
+Lemma container_set_retry_derived pre post : ~ In 1 (A.fv pre) ->
+  owned_derivation two_processors container_invariant pre (container_set_done 0%Z)
     (container_retry_invariant pre post).
 Proof.
-  intros Hfresh; apply owned_derive_assign_from; [apply container_invariant_closed |].
-  intros s r HP; left; split; [apply container_models_update; assumption |reflexivity].
+  intros Hfresh; eapply owned_assertion_consequence;
+    [apply AssertRefl |apply owned_assertion_set_frame; [apply container_invariant_closed |exact Hfresh]
+    |apply AssertOrLeft].
 Qed.
 
-Lemma container_set_finished_derived mode pre post : ~ In 1 (A.fv post) ->
-  owned_derivation two_processors container_invariant mode post (container_set_done 1%Z)
+Lemma container_set_finished_derived pre post : ~ In 1 (A.fv post) ->
+  owned_derivation two_processors container_invariant post (container_set_done 1%Z)
     (container_retry_invariant pre post).
 Proof.
-  intros Hfresh; apply owned_derive_assign_from; [apply container_invariant_closed |].
-  intros s r HP; right; split; [apply container_models_update; assumption |reflexivity].
+  intros Hfresh; eapply owned_assertion_consequence;
+    [apply AssertRefl |apply owned_assertion_set_frame; [apply container_invariant_closed |exact Hfresh]
+    |apply AssertOrRight].
 Qed.
 
-Lemma container_retry_derived mode pre post attempt : ~ In 1 (A.fv pre) ->
-  owned_derivation two_processors container_invariant mode pre attempt (container_retry_invariant pre post) ->
-  owned_derivation two_processors container_invariant mode pre (container_retry attempt) post.
+Lemma container_retry_derived pre post attempt : ~ In 1 (A.fv pre) ->
+  owned_derivation two_processors container_invariant pre attempt (container_retry_invariant pre post) ->
+  owned_derivation two_processors container_invariant pre (container_retry attempt) post.
 Proof.
   intros Hfresh Hattempt; eapply OwnedSequence; [apply container_set_retry_derived, Hfresh |].
-  eapply OwnedConsequence; [intros s r H; exact H |apply owned_derive_while |].
-  - eapply OwnedConsequence; [|exact Hattempt |intros s r H; exact H].
-    intros s r [[ [HP Hz] |[HQ Ho] ] Hguard]; [exact HP |].
-    change (Z.eqb (s 1) 1%Z = true) in Ho; apply Z.eqb_eq in Ho.
-    change (Z.eqb (s 1) 0%Z = true) in Hguard; rewrite Ho in Hguard; discriminate.
-  - intros s r [[ [HP Hz] |[HQ Ho] ] Hguard]; [|exact HQ].
-    change (negb (Z.eqb (s 1) 0%Z) = true) in Hguard.
-    change (Z.eqb (s 1) 0%Z = true) in Hz; rewrite Hz in Hguard; discriminate.
+  eapply owned_assertion_consequence; [apply AssertRefl |apply owned_assertion_while |].
+  - eapply owned_assertion_consequence; [|exact Hattempt |apply AssertRefl].
+    eapply AssertTrans; [apply assert_derive_and_comm |apply AssertOrCases].
+    + eapply AssertTrans; [apply AssertAndRight |apply AssertAndLeft].
+    + eapply AssertTrans with (q := A.Pure BFalse); [|apply AssertFalse].
+      eapply assert_derive_boolean_clash with (b := container_done 0%Z) (c := container_done 1%Z).
+      * apply AssertAndLeft.
+      * eapply AssertTrans; [apply AssertAndRight |apply AssertAndRight].
+      * intros s H G. change (Z.eqb (s 1) 0%Z = true) in H; apply Z.eqb_eq in H.
+        change (Z.eqb (s 1) 1%Z = true) in G; rewrite H in G; discriminate.
+  - eapply AssertTrans; [apply assert_derive_and_comm |apply AssertOrCases].
+    + eapply AssertTrans with (q := A.Pure BFalse); [|apply AssertFalse].
+      eapply assert_derive_boolean_clash with (b := BNot (container_done 0%Z)) (c := container_done 0%Z).
+      * apply AssertAndLeft.
+      * eapply AssertTrans; [apply AssertAndRight |apply AssertAndRight].
+      * intros s H G; change (negb (eval_bexpr s (container_done 0%Z)) = true) in H.
+        rewrite G in H; discriminate.
+    + eapply AssertTrans; [apply AssertAndRight |apply AssertAndLeft].
 Qed.
 
 Lemma container_empty_release_derived :
-  owned_derivation two_processors container_invariant DisjointMode
+  owned_derivation two_processors container_invariant
     (container_held (A.Spatial (container_flag 0%Z) A.Emp)) container_release A.Emp.
 Proof.
-  apply OwnedUnlock; intros s r H.
-  apply persistent_spatial_emp_right; left.
-  apply container_spatial_emp_elim; [cbn [container_flag container_cell writer_points_to wand_free]; tauto |].
-  eapply stm_wand_free_barrier_elim;
-    [cbn [container_flag container_cell writer_points_to wand_free]; tauto |exact H].
+  apply owned_assertion_unlock. eapply AssertTrans; [apply assert_derive_barrier_suffix |].
+  apply (AssertSeparateMono two_processors SepSpatial); [apply AssertOrLeft |apply AssertRefl].
 Qed.
 
 Definition container_take_success := C.Seq (store_command 1%positive 1%positive 0%Z)
@@ -71,33 +82,34 @@ Definition container_take_attempt := C.Seq container_acquire
 Definition container_retry_take := container_retry container_take_attempt.
 
 Theorem container_take_attempt_derived :
-  owned_derivation two_processors container_invariant DisjointMode A.Emp container_take_attempt
+  owned_derivation two_processors container_invariant A.Emp container_take_attempt
     (container_retry_invariant A.Emp container_item).
 Proof.
   eapply OwnedSequence with (middle := container_cases A.Emp container_item).
-  - eapply OwnedConsequence; [intros s r H; exact H |apply OwnedLock |apply container_first_acquire_entails].
+  - eapply owned_assertion_consequence; [apply AssertRefl |apply OwnedLock |apply container_assert_first_acquire].
   - eapply OwnedSequence; [apply container_read_cases_derived;
       cbn [container_item container_some_cell writer_points_to A.fv expr_fv fresh]; tauto |].
     apply OwnedChoice.
     + eapply OwnedSequence with (middle := container_held (A.Spatial (container_flag 1%Z) container_item)).
-      * eapply OwnedConsequence; [|apply OwnedAssume |intros s r H; exact H].
-        intros s r [[HP Hb] |[HQ Hb]]; [left |right; exact HQ].
-        change (Z.eqb (s 0) 0%Z = true) in Hb; apply Z.eqb_eq in Hb.
-        change (negb (Z.eqb (s 0) 1%Z) = true); rewrite Hb; reflexivity.
+      * eapply owned_assertion_consequence; [apply container_assert_select_one |apply OwnedAssume |apply AssertRefl].
       * eapply OwnedSequence; [apply container_store_flag_derived |].
-        eapply OwnedSequence; [apply OwnedUnlock, container_remove_unlock_entails |].
+        eapply OwnedSequence; [apply owned_assertion_unlock,container_assert_remove_unlock |].
         apply container_set_finished_derived; cbn [container_item container_some_cell writer_points_to A.fv expr_fv fresh]; tauto.
     + eapply OwnedSequence with (middle := container_held (A.Spatial (container_flag 0%Z) A.Emp)).
-      * eapply OwnedConsequence; [|apply OwnedAssume |intros s r H; exact H].
-        intros s r [[HP Hb] |[HQ Hb]]; [right; exact HP |left].
-        change (Z.eqb (s 0) 1%Z = true) in Hb.
-        change (negb (negb (Z.eqb (s 0) 1%Z)) = true); rewrite Hb; reflexivity.
+      * eapply owned_assertion_consequence; [|apply OwnedAssume |apply AssertRefl].
+        apply assert_derive_or_elim.
+        -- eapply AssertTrans; [apply AssertAndLeft |apply AssertOrRight].
+        -- eapply AssertTrans; [apply AssertAndRight |].
+           eapply AssertTrans; [|apply AssertOrLeft].
+           apply assert_derive_pure_implication; intros s H.
+           change (negb (negb (eval_bexpr s (container_guard 1%Z))) = true).
+           rewrite H; reflexivity.
       * eapply OwnedSequence; [apply container_empty_release_derived |].
         apply container_set_retry_derived; intros H; contradiction.
 Qed.
 
 Theorem container_retry_take_derived :
-  owned_derivation two_processors container_invariant DisjointMode A.Emp container_retry_take container_item.
+  owned_derivation two_processors container_invariant A.Emp container_retry_take container_item.
 Proof. apply container_retry_derived; [intros H; contradiction |apply container_take_attempt_derived]. Qed.
 
 Lemma container_history_heap active s r loc owner value :
@@ -168,33 +180,59 @@ Definition container_put_attempt := C.Seq container_acquire
     container_put_success container_put_failure)).
 Definition container_retry_put := container_retry container_put_attempt.
 
+(** Retain the disjointness through the acquire barrier. Once drained,
+    the private history is a cell, which rules out the full branch. *)
+Lemma container_assert_retry_acquire :
+  assertion_derivation two_processors
+    (A.Strong container_private_history (A.Temporal (container_held container_invariant) (A.Barrier (EVal 1%Z))))
+    (container_held (A.Spatial (container_flag 0%Z) (container_cell 2%positive 9%Z))).
+Proof.
+  eapply AssertTrans; [apply AssertStrongOverTemporalLeft |].
+  eapply AssertTrans; [apply (AssertBarrierDistribute two_processors SepStrong Forward) |].
+  eapply AssertTrans; [apply AssertStrongSpatial |].
+  eapply AssertTrans with (q := A.Spatial (container_cell 2%positive 9%Z) (container_held container_invariant)).
+  - apply (AssertSeparateMono two_processors SepSpatial);
+      [apply container_assert_history_complete |apply assert_derive_barrier_suffix].
+  - eapply AssertTrans; [apply assert_derive_spatial_rotate |].
+    apply (AssertSeparateMono two_processors SepSpatial); [apply AssertRefl |].
+    eapply AssertTrans; [apply (AssertOrSeparateRight two_processors SepSpatial Forward) |].
+    apply assert_derive_or_elim; [apply AssertSpatialComm |].
+    eapply AssertTrans; [apply assert_derive_spatial_rotate |].
+    eapply AssertTrans with (q := A.Spatial (container_flag 1%Z) (A.Pure BFalse)).
+    + apply (AssertSeparateMono two_processors SepSpatial); [apply AssertRefl |].
+      eapply AssertTrans; [apply (AssertExistsSeparateRight two_processors SepSpatial Forward); cbn; tauto |].
+      apply assert_derive_exists_elim; [cbn; tauto |apply assert_derive_cells_exclusive].
+    + eapply AssertTrans; [apply (assert_derive_separate_pure_right two_processors SepSpatial) |apply AssertFalse].
+Qed.
+
 Theorem container_put_attempt_derived :
-  owned_derivation two_processors container_invariant DisjointMode container_private_history container_put_attempt
+  owned_derivation two_processors container_invariant container_private_history container_put_attempt
     (container_retry_invariant container_private_history A.Emp).
 Proof.
-  eapply OwnedSequence with (middle := container_held (A.Spatial (container_flag 0%Z) container_private_history)).
-  - eapply OwnedConsequence; [intros s r H; apply persistent_spatial_emp_right, H | |apply container_retry_acquire_entails].
-    apply OwnedFrameSP; [apply OwnedLock |intros x H; contradiction].
-  - eapply OwnedSequence; [apply container_read_flag_derived;
-      cbn [container_private_history container_history container_some_cell container_write writer_points_to A.fv expr_fv fresh]; tauto |].
+  eapply OwnedSequence with (middle := container_held (A.Spatial (container_flag 0%Z) (container_cell 2%positive 9%Z))).
+  - eapply owned_assertion_consequence; [apply (AssertUnitRight two_processors SepStrong Backward)
+      | |apply container_assert_retry_acquire].
+    apply OwnedFrameStrong; [apply OwnedLock |intros x H; contradiction].
+  - eapply OwnedSequence; [apply container_read_flag_derived; cbn; tauto |].
     apply OwnedChoice.
-    + eapply OwnedSequence with (middle := container_held (A.Spatial (container_flag 0%Z) container_private_history)).
-      * eapply OwnedConsequence; [|apply OwnedAssume |intros s r H; exact H].
-        intros s r [HP Hb]; right; exact HP.
+    + eapply OwnedSequence with (middle := container_held (A.Spatial (container_flag 0%Z) (container_cell 2%positive 9%Z))).
+      * eapply owned_assertion_consequence; [|apply OwnedAssume |apply AssertRefl].
+        eapply AssertTrans; [apply AssertAndLeft |apply AssertOrRight].
       * eapply OwnedSequence; [apply container_store_flag_derived |].
-        eapply OwnedSequence; [apply OwnedUnlock, container_retry_return_unlock_entails |].
+        eapply OwnedSequence; [apply owned_assertion_unlock,container_assert_return_unlock |].
         apply container_set_finished_derived; intros H; contradiction.
     + eapply OwnedSequence with (middle := A.Pure BFalse).
-      * eapply OwnedConsequence; [|apply OwnedAssume |intros s r H; exact H].
-        intros s r [HP Hb]; left.
-        change (Z.eqb (s 0) 0%Z = true) in Hb.
-        change (negb (negb (Z.eqb (s 0) 0%Z)) = true); rewrite Hb; reflexivity.
+      * eapply owned_assertion_consequence; [|apply OwnedAssume |apply AssertRefl].
+        eapply AssertTrans; [apply AssertAndRight |].
+        eapply AssertTrans; [|apply AssertOrLeft].
+        apply assert_derive_pure_implication; intros s H.
+        change (negb (negb (eval_bexpr s (container_guard 0%Z))) = true). rewrite H; reflexivity.
       * eapply OwnedSequence; [apply owned_derive_unlock_false |].
-        apply owned_derive_assign_from; [apply container_invariant_closed |intros s r H; discriminate H].
+        eapply owned_assertion_consequence; [apply AssertFalse |apply OwnedAssign,container_invariant_closed |apply AssertRefl].
 Qed.
 
 Theorem container_retry_put_derived :
-  owned_derivation two_processors container_invariant DisjointMode container_private_history container_retry_put A.Emp.
+  owned_derivation two_processors container_invariant container_private_history container_retry_put A.Emp.
 Proof.
   apply container_retry_derived; [|apply container_put_attempt_derived].
   cbn [container_private_history container_history container_some_cell container_write writer_points_to A.fv expr_fv fresh]; tauto.
@@ -204,16 +242,16 @@ Definition retrying_container_program := C.Seq container_retry_take
   (C.Seq (store_command 1%positive 2%positive 9%Z) container_retry_put).
 
 Theorem container_retry_core_derived :
-  owned_derivation two_processors container_invariant DisjointMode A.Emp retrying_container_program A.Emp.
+  owned_derivation two_processors container_invariant A.Emp retrying_container_program A.Emp.
 Proof.
   eapply OwnedSequence; [apply container_retry_take_derived |].
   eapply OwnedSequence; [apply container_store_some_derived |apply container_retry_put_derived].
 Qed.
 
 Theorem owned_retrying_container_derived :
-  owned_derivation two_processors container_invariant DisjointMode container_foreign retrying_container_program container_foreign.
+  owned_derivation two_processors container_invariant container_foreign retrying_container_program container_foreign.
 Proof.
-  eapply OwnedConsequence; [intros s r H; apply persistent_spatial_emp_right, H | |].
-  - apply OwnedFrameSP; [apply container_retry_core_derived |intros x _ H; contradiction].
-  - apply container_spatial_emp_elim; exact I.
+  eapply owned_assertion_consequence; [apply (AssertUnitRight two_processors SepSpatial Backward)
+    | |apply (AssertUnitRight two_processors SepSpatial Forward)].
+  apply OwnedFrameSP; [apply container_retry_core_derived |intros x _ H; contradiction].
 Qed.

@@ -1,3 +1,5 @@
+From WMLR Require Import AssertionResourceEquivalence.
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Languages Machine BufferRelations OrderedBuffers Separation
   StableCompatibility RepairedSeparation GeneralizedFlushing FrameDecomposition
@@ -15,51 +17,7 @@ Import ListNotations.
 Lemma stm_wand_free_equiv active p : wand_free p ->
   forall s (a b : resource active), generalized_equiv (proj1_sig a) (proj1_sig b) ->
   persistent_models active s a p -> persistent_models active s b p.
-Proof.
-  induction p; intros Hwf s a b Hequiv Hp;
-    pose proof Hequiv as [[Hh [Hb Hk]] Hmarks];
-    cbn [wand_free] in Hwf;
-    cbn [persistent_models future_satisfies repaired_interpretation] in *; try contradiction.
-  - exact Hp.
-  - destruct Hwf as [Hwf1 Hwf2]. destruct Hp; [left; eapply IHp1 |right; eapply IHp2]; eauto.
-  - destruct Hwf as [Hwf1 Hwf2]. destruct Hp; split; [eapply IHp1 |eapply IHp2]; eauto.
-  - destruct Hp as [v Hv]; exists v; exact (IHp Hwf _ a b Hequiv Hv).
-  - intros v; exact (IHp Hwf _ a b Hequiv (Hp v)).
-  - destruct Hp as [Hheap [Hbuffers Hfree]]; split.
-    + intros loc; rewrite <- Hh; apply Hheap.
-    + split; [intros i; rewrite <- Hb; apply Hbuffers |intros i H; apply (Hfree i), Hk, H].
-  - destruct Hp as [Hempty Hmark]; split.
-    + destruct Hempty as [Hheap [Hbuffers Hfree]]; split.
-      * intros loc; rewrite <- Hh; apply Hheap.
-      * split; [intros i; rewrite <- Hb; apply Hbuffers |intros i H; apply (Hfree i), Hk, H].
-    + destruct (eval_expr s processor); try exact I.
-      destruct Hmark; [left; assumption |right; apply Hmarks; assumption].
-  - destruct (eval_expr s processor); try contradiction.
-    destruct Hp as [Hheap [Hbuffers [Hi Hheld]]]; split.
-    + intros loc; rewrite <- Hh; apply Hheap.
-    + split; [intros i; rewrite <- Hb; apply Hbuffers |].
-      split; [exact Hi |intros i; rewrite <- Hk; apply Hheld].
-  - destruct (eval_expr s address); try contradiction;
-      destruct (eval_expr s processor); try contradiction.
-    destruct Hp as [Hi [Hpending |Hflushed]]; split; [exact Hi | |exact Hi |].
-    + left; destruct Hpending as [Hheap [Hbuffers Hblocks]]; split.
-      * intros loc; rewrite <- Hh; apply Hheap.
-      * split; [intros i; rewrite <- Hb; apply Hbuffers |intros i H; apply Hblocks, Hk, H].
-    + right; destruct Hflushed as [Hheap [Hbuffers [Hfree Hmark]]]; split.
-      * intros loc; rewrite <- Hh; apply Hheap.
-      * split; [intros i; rewrite <- Hb; apply Hbuffers |].
-        split; [intros i H; apply (Hfree i), Hk, H |apply Hmarks, Hmark].
-  - destruct Hp as (x & y & [[Hcompat [Hheap [Hbuffers Hblocks]]] Hunion] & Hx & Hy).
-    exists x, y; split; [|auto]. split.
-    + split; [exact Hcompat |]. split; [intros loc; rewrite <- Hh; apply Hheap |].
-      split; [intros i; rewrite <- Hb; apply Hbuffers |intros i; rewrite <- Hk; apply Hblocks].
-    + intros i; rewrite <- Hmarks; apply Hunion.
-  - destruct Hp as (x & y & [Hstable [[Hcompat [Hheap [Hbuffers Hblocks]]] [Hbefore Hunion]]] & Hx & Hy).
-    exists x, y; split; [|auto]. split; [exact Hstable |]. split.
-    + split; [exact Hcompat |]. split; [intros loc; rewrite <- Hh; apply Hheap |].
-      split; [intros i; rewrite <- Hb; apply Hbuffers |intros i; rewrite <- Hk; apply Hblocks].
-    + split; [exact Hbefore |intros i; rewrite <- Hmarks; apply Hunion].
-Qed.
+Proof. intros _; apply persistent_models_resource_equiv. Qed.
 
 Lemma stm_wand_free_mark_extension active p s (a b : resource active) :
   wand_free p -> memory_equiv (resource_memory active a) (resource_memory active b) ->
@@ -98,7 +56,7 @@ Definition stm_pre := A.Spatial (A.Lock (EVal 1%Z)) (A.Spatial stm_cell stm_post
 Definition stm_frame := A.Or (stm_write 2%positive) stm_cell.
 
 Theorem stm_unframed_release_valid :
-  owned_valid two_processors DisjointMode stm_cell stm_pre acceptance_release stm_post.
+  owned_valid two_processors stm_cell stm_pre acceptance_release stm_post.
 Proof.
   apply owned_unlock_valid; [apply acceptance_two_active |constructor |].
   intros s r H; eapply stm_wand_free_barrier_elim; [|exact H].
@@ -290,7 +248,7 @@ Qed.
 
 Theorem stm_framed_precondition s :
   persistent_models two_processors s (stm_holder [(1%positive,0%Z);(2%positive,0%Z)])
-    (A.strong_temporal stm_frame stm_pre).
+    (historical_strong stm_frame stm_pre).
 Proof.
   split.
   - exists (stm_pending [(2%positive,0%Z)]), (stm_holder [(1%positive,0%Z)]).
@@ -375,8 +333,8 @@ Proof.
 Qed.
 
 Theorem owned_disjoint_strong_temporal_frame_invalid :
-  ~ owned_valid two_processors DisjointMode stm_cell (A.strong_temporal stm_frame stm_pre)
-    acceptance_release (A.strong_temporal stm_frame stm_post).
+  ~ owned_valid two_processors stm_cell (historical_strong stm_frame stm_pre)
+    acceptance_release (historical_strong stm_frame stm_post).
 Proof.
   intros Hvalid.
   pose proof (Hvalid initial_registers (stm_holder [(1%positive,0%Z);(2%positive,0%Z)])
@@ -394,9 +352,9 @@ Qed.
 Theorem owned_strong_temporal_counterexample :
   two_active_processors two_processors /\ invariant_fragment stm_cell /\
   frame_variable_condition acceptance_release stm_frame /\
-  owned_valid two_processors DisjointMode stm_cell stm_pre acceptance_release stm_post /\
-  ~ owned_valid two_processors DisjointMode stm_cell (A.strong_temporal stm_frame stm_pre)
-    acceptance_release (A.strong_temporal stm_frame stm_post).
+  owned_valid two_processors stm_cell stm_pre acceptance_release stm_post /\
+  ~ owned_valid two_processors stm_cell (historical_strong stm_frame stm_pre)
+    acceptance_release (historical_strong stm_frame stm_post).
 Proof.
   split; [apply acceptance_two_active |]. split; [constructor |].
   split; [intros x H; contradiction |].

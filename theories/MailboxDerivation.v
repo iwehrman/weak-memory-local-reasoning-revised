@@ -7,7 +7,7 @@ From WMLR Require Import Expressions Languages Machine OperationalSemantics Asse
 Import ListNotations.
 
 Lemma mailbox_publish_derived active items old :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode
+  owned_derivation active (nl_pool (mailbox_locks items))
     (A.Spatial (mailbox_flag old) (cell_family items))
     (C.Seq (mailbox_store 1%positive 1%Z) (nl_release 1%positive 1%positive)) A.Emp.
 Proof.
@@ -20,7 +20,7 @@ Proof.
 Qed.
 
 Theorem mailbox_producer_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode
+  owned_derivation active (nl_pool (mailbox_locks items))
     (cell_family (zero_items items)) (mailbox_producer items) A.Emp.
 Proof.
   eapply OwnedSequence; [apply fill_region_derived |].
@@ -32,7 +32,7 @@ Proof.
 Qed.
 
 Lemma mailbox_read_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode (mailbox_invariant items)
+  owned_derivation active (nl_pool (mailbox_locks items)) (mailbox_invariant items)
     (nl_load 2%positive 2%positive 1) (mailbox_read_cases items).
 Proof.
   apply OwnedDisjunction.
@@ -44,7 +44,7 @@ Proof.
 Qed.
 
 Lemma mailbox_take_yes_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode
+  owned_derivation active (nl_pool (mailbox_locks items))
     (A.Spatial (mailbox_flag 1%Z) (cell_family items)) mailbox_take_yes
     (retry_assertion 1 A.Emp (cell_family items)).
 Proof.
@@ -62,7 +62,7 @@ Proof.
 Qed.
 
 Lemma mailbox_take_no_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode (mailbox_flag 0%Z) mailbox_take_no
+  owned_derivation active (nl_pool (mailbox_locks items)) (mailbox_flag 0%Z) mailbox_take_no
     (retry_assertion 1 A.Emp (cell_family items)).
 Proof.
   eapply OwnedSequence with (middle := A.Emp).
@@ -73,7 +73,7 @@ Proof.
 Qed.
 
 Theorem mailbox_attempt_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode A.Emp mailbox_attempt
+  owned_derivation active (nl_pool (mailbox_locks items)) A.Emp mailbox_attempt
     (retry_assertion 1 A.Emp (cell_family items)).
 Proof.
   eapply OwnedSequence; [apply named_lock_acquire_family;
@@ -87,7 +87,7 @@ Proof.
 Qed.
 
 Theorem mailbox_consumer_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode A.Emp (mailbox_consumer items) (cell_family items).
+  owned_derivation active (nl_pool (mailbox_locks items)) A.Emp (mailbox_consumer items) (cell_family items).
 Proof.
   eapply OwnedSequence.
   - apply owned_assertion_retry; [rewrite mailbox_pool_fv; tauto |cbn; tauto |apply mailbox_attempt_derived].
@@ -95,7 +95,7 @@ Proof.
 Qed.
 
 Theorem mailbox_parallel_derived active items :
-  owned_derivation active (nl_pool (mailbox_locks items)) DisjointMode
+  owned_derivation active (nl_pool (mailbox_locks items))
     (cell_family (zero_items items)) (mailbox_program items) (cell_family items).
 Proof.
   eapply owned_assertion_consequence; [apply (AssertUnitRight active SepSpatial Backward)
@@ -117,6 +117,6 @@ Proof.
 Qed.
 
 Theorem mailbox_parallel_valid active items : two_active_processors active ->
-  owned_valid active DisjointMode (nl_pool (mailbox_locks items))
+  owned_valid active (nl_pool (mailbox_locks items))
     (cell_family (zero_items items)) (mailbox_program items) (cell_family items).
 Proof. intros Htwo; apply owned_calculus_sound; [apply mailbox_pool_fragment |exact Htwo |apply mailbox_parallel_derived]. Qed.

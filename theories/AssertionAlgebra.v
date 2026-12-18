@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Machine BufferRelations Separation RepairedSeparation
   Assertions AssertionSemantics ConcreteAssertions RepairedAssertions PersistentAssertions PersistentRules
@@ -5,14 +6,14 @@ From WMLR Require Import Expressions Machine BufferRelations Separation Repaired
   OwnedContainerEntailments AssertionResourceEquivalence AssertionUnits.
 Import ListNotations.
 
-(** Paper audit 4A. This index enumerates the three existing conjunctions;
+(** Historical audit. StrongKind here uses the two-witness abbreviation;
     it is neither an assertion constructor nor an assertion proof system. *)
 Inductive conjunction_kind := SpatialKind | TemporalKind | StrongKind.
 Definition assertion_conjunction kind :=
   match kind with
   | SpatialKind => A.Spatial
   | TemporalKind => A.Temporal
-  | StrongKind => A.strong_temporal
+  | StrongKind => historical_strong
   end.
 
 (** E1/E2, packaged for the schematic audit table. *)
@@ -109,11 +110,11 @@ Theorem assertion_barrier_entails_emp active annotation :
 Proof. intros s r [H _]; exact H. Qed.
 
 Theorem assertion_strong_entails_spatial active p q :
-  persistent_entails active (A.strong_temporal p q) (A.Spatial p q).
+  persistent_entails active (historical_strong p q) (A.Spatial p q).
 Proof. intros s r [H _]; exact H. Qed.
 
 Theorem assertion_strong_entails_temporal active p q :
-  persistent_entails active (A.strong_temporal p q) (A.Temporal p q).
+  persistent_entails active (historical_strong p q) (A.Temporal p q).
 Proof. intros s r [_ H]; exact H. Qed.
 
 Lemma assertion_empty_domain g : empty_atom g -> forall loc, ~ memory_domain (underlying g) loc.
@@ -149,7 +150,7 @@ Qed.
 
 (** E9: arbitrary expressions and arbitrary assertions, including wands. *)
 Theorem assertion_strong_barrier_temporal active p annotation s r :
-  persistent_models active s r (A.strong_temporal p (A.Barrier annotation)) <->
+  persistent_models active s r (historical_strong p (A.Barrier annotation)) <->
   persistent_models active s r (A.Temporal p (A.Barrier annotation)).
 Proof.
   split; [intros [_ H]; exact H |]. intros H; split; [|exact H].
@@ -190,6 +191,8 @@ Proof.
     exists a,b; split; [exact Hsp |split; [eapply IHp1 |eapply IHp2]; eauto].
   - destruct Hfree as [Hf Hg]; destruct HP as (a & b & [_ Htm] & Ha & Hb).
     exists a,b; split; [exact Htm |split; [eapply IHp1 |eapply IHp2]; eauto].
+  - destruct Hfree as [Hf Hg]; destruct HP as (a & b & [S [_ T]] & Ha & Hb).
+    exists a,b; split; [split; assumption |split; [eapply IHp1 |eapply IHp2]; eauto].
 Qed.
 
 Lemma assertion_empty_self_spatial g : empty_atom g -> spatial g g g.

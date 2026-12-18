@@ -1,3 +1,4 @@
+From WMLR Require Import HistoricalStrong.
 From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Languages Machine BufferRelations Separation Assertions AssertionSemantics
   ConcreteAssertions Safety Specifications ExecutionExamples OriginalDerivations OriginalPointsToDerivations.
@@ -11,7 +12,7 @@ Inductive original_with_stm active : A.assertion -> A.assertion -> Concurrent.co
 | OriginalCore J P c Q : original active J P c Q -> original_with_stm active J P c Q
 | OriginalFrameSTM J P c Q R :
     original_with_stm active J P c Q -> frame_variable_condition c R ->
-    original_with_stm active J (A.strong_temporal R P) c (A.strong_temporal R Q).
+    original_with_stm active J (historical_strong R P) c (historical_strong R Q).
 
 Definition original_stm_invariant := A.Or A.Emp (original_cell X 7%Z).
 Definition original_stm_frame := A.Or A.Emp (original_cell X 5%Z).
@@ -20,8 +21,8 @@ Definition original_stm_post := A.Spatial A.Emp (lockA P1).
 
 Theorem original_stm_donation_derivation :
   original_with_stm two_processors original_stm_invariant
-    (A.strong_temporal original_stm_frame original_stm_pre) (skip1 P1)
-    (A.strong_temporal original_stm_frame original_stm_post).
+    (historical_strong original_stm_frame original_stm_pre) (skip1 P1)
+    (historical_strong original_stm_frame original_stm_post).
 Proof.
   apply OriginalFrameSTM; [|apply skip_frame_condition].
   apply OriginalCore,PInv; eapply PCons;
@@ -29,7 +30,7 @@ Proof.
 Qed.
 
 Lemma original_stm_initial_models s :
-  full_satisfies two_processors s held7 (A.strong_temporal original_stm_frame original_stm_pre).
+  full_satisfies two_processors s held7 (historical_strong original_stm_frame original_stm_pre).
 Proof.
   destruct (original_points_held7_pre s) as (r & Er & HP).
   exists r; split; [exact Er |]. split.
@@ -41,7 +42,7 @@ Proof.
 Qed.
 
 Lemma original_stm_final_impossible s :
-  ~ full_satisfies two_processors s held7 (A.strong_temporal original_stm_frame original_stm_post).
+  ~ full_satisfies two_processors s held7 (historical_strong original_stm_frame original_stm_post).
 Proof.
   intros (r & Er & Hsp & a & b & Htm & [HA |HA] & HB).
   - destruct HA as [Hah Harest]; destruct HB as (e & l & Hsp' & HE & HL).
@@ -59,15 +60,15 @@ Qed.
 
 Theorem original_strong_frame_counterexample :
   original_with_stm two_processors original_stm_invariant
-    (A.strong_temporal original_stm_frame original_stm_pre) (skip1 P1)
-    (A.strong_temporal original_stm_frame original_stm_post) /\
+    (historical_strong original_stm_frame original_stm_pre) (skip1 P1)
+    (historical_strong original_stm_frame original_stm_post) /\
   (forall s, full_satisfies two_processors s held7
-      (A.strong_temporal original_stm_frame original_stm_pre) /\
+      (historical_strong original_stm_frame original_stm_pre) /\
     ~ full_satisfies two_processors s held7
-      (A.strong_temporal original_stm_frame original_stm_post)) /\
+      (historical_strong original_stm_frame original_stm_post)) /\
   ~ valid_specification two_processors original_stm_invariant
-    (A.strong_temporal original_stm_frame original_stm_pre) (skip1 P1)
-    (A.strong_temporal original_stm_frame original_stm_post).
+    (historical_strong original_stm_frame original_stm_pre) (skip1 P1)
+    (historical_strong original_stm_frame original_stm_post).
 Proof.
   split; [apply original_stm_donation_derivation |]. split.
   - intros; split; [apply original_stm_initial_models |apply original_stm_final_impossible].

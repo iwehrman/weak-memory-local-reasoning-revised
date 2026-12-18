@@ -7,9 +7,9 @@ Import ListNotations.
 Definition retry_assertion x pre post := A.Or (A.And post (A.Pure (nl_is x 0%Z)))
   (A.And pre (A.Pure (nl_is x 1%Z))).
 
-Lemma owned_assertion_set_frame active invariant mode pre x value annotation :
+Lemma owned_assertion_set_frame active invariant pre x value annotation :
   ~ In x (A.fv invariant) -> ~ In x (A.fv pre) ->
-  owned_derivation active invariant mode pre (C.Prim (C.Common (S.Assign x (EVal value))) annotation)
+  owned_derivation active invariant pre (C.Prim (C.Common (S.Assign x (EVal value))) annotation)
     (A.And pre (A.Pure (nl_is x value))).
 Proof.
   intros HJ HF; eapply owned_assertion_consequence; [apply (AssertUnitRight active SepSpatial Backward) | |].
@@ -43,10 +43,10 @@ Proof.
     + intros s Hn H; change (negb (eval_bexpr s (nl_is x 1%Z)) = true) in Hn; rewrite H in Hn; discriminate.
 Qed.
 
-Theorem owned_assertion_retry active invariant mode pre post actor x attempt :
+Theorem owned_assertion_retry active invariant pre post actor x attempt :
   ~ In x (A.fv invariant) -> ~ In x (A.fv pre) ->
-  owned_derivation active invariant mode pre attempt (retry_assertion x pre post) ->
-  owned_derivation active invariant mode pre
+  owned_derivation active invariant pre attempt (retry_assertion x pre post) ->
+  owned_derivation active invariant pre
     (C.Seq (C.Prim (C.Common (S.Assign x (EVal 1%Z))) (EVal (Z.pos actor)))
       (C.while_do (EVal (Z.pos actor)) (nl_is x 1%Z) attempt)) post.
 Proof.

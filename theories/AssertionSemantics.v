@@ -44,6 +44,9 @@ Fixpoint satisfies {resource : Type} (model : interpretation resource)
   | A.Temporal past future =>
       exists r1 r2, temporal_composition model r1 r2 r /\
         satisfies model s r1 past /\ satisfies model s r2 future
+  | A.Strong past future =>
+      exists r1 r2, (spatial_composition model r1 r2 r /\ temporal_composition model r1 r2 r) /\
+        satisfies model s r1 past /\ satisfies model s r2 future
   | A.SpatialWand premise conclusion =>
       forall r0 r1, satisfies model s r0 premise ->
         spatial_composition model r0 r r1 -> satisfies model s r1 conclusion
@@ -91,6 +94,12 @@ Proof.
             (eval_expr_agrees _ _ _ (agrees_app_left _ _ _ _ Hrest)),
             (eval_expr_agrees _ _ _ (agrees_app_right _ _ _ _ Hrest)).
     reflexivity.
+  - split; intros [r1 [r2 [Hsplit [Hleft Hright]]]];
+      exists r1, r2; split; [exact Hsplit | | exact Hsplit | ]; split.
+    + apply (proj1 (IHp1 _ _ (agrees_app_left _ _ _ _ H) r1)), Hleft.
+    + apply (proj1 (IHp2 _ _ (agrees_app_right _ _ _ _ H) r2)), Hright.
+    + apply (proj2 (IHp1 _ _ (agrees_app_left _ _ _ _ H) r1)), Hleft.
+    + apply (proj2 (IHp2 _ _ (agrees_app_right _ _ _ _ H) r2)), Hright.
   - split; intros [r1 [r2 [Hsplit [Hleft Hright]]]];
       exists r1, r2; split; [exact Hsplit | | exact Hsplit | ]; split.
     + apply (proj1 (IHp1 _ _ (agrees_app_left _ _ _ _ H) r1)), Hleft.

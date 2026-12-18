@@ -47,7 +47,7 @@ Lemma container_spatial_pure p q b :
 Proof. intros s r (a & c & Hsp & HP & HQ & Hb); split; [exists a,c; auto |exact Hb]. Qed.
 
 Lemma container_read_flag_valid mode tail v : ~ In 0 (A.fv tail) ->
-  owned_valid two_processors mode container_invariant (container_held (A.Spatial (container_flag v) tail))
+  valid_in two_processors mode container_invariant (container_held (A.Spatial (container_flag v) tail))
     container_load_flag (A.And (container_held (A.Spatial (container_flag v) tail)) (A.Pure (container_guard v))).
 Proof.
   intros Hfresh; eapply owned_consequence_valid.
@@ -67,7 +67,7 @@ Definition container_read_cases p q := A.Or
   (A.And (container_held (A.Spatial (container_flag 1%Z) q)) (A.Pure (container_guard 1%Z))).
 
 Lemma container_read_cases_valid mode p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
-  owned_valid two_processors mode container_invariant (container_cases p q) container_load_flag (container_read_cases p q).
+  valid_in two_processors mode container_invariant (container_cases p q) container_load_flag (container_read_cases p q).
 Proof.
   intros Hp Hq; apply owned_disjunction_valid.
   - eapply owned_consequence_valid; [intros s r H; exact H |apply container_read_flag_valid, Hp |intros s r H; left; exact H].
@@ -75,7 +75,7 @@ Proof.
 Qed.
 
 Lemma container_select_one_valid mode p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
-  owned_valid two_processors mode container_invariant (container_cases p q) (container_select 1%Z)
+  valid_in two_processors mode container_invariant (container_cases p q) (container_select 1%Z)
     (container_held (A.Spatial (container_flag 1%Z) q)).
 Proof.
   intros Hp Hq; eapply owned_sequence_valid; [apply container_read_cases_valid; assumption |].
@@ -86,7 +86,7 @@ Proof.
 Qed.
 
 Lemma container_select_zero_valid mode p q : ~ In 0 (A.fv p) -> ~ In 0 (A.fv q) ->
-  owned_valid two_processors mode container_invariant (container_cases p q) (container_select 0%Z)
+  valid_in two_processors mode container_invariant (container_cases p q) (container_select 0%Z)
     (container_held (A.Spatial (container_flag 0%Z) p)).
 Proof.
   intros Hp Hq; eapply owned_sequence_valid; [apply container_read_cases_valid; assumption |].
@@ -97,7 +97,7 @@ Proof.
 Qed.
 
 Lemma container_store_known_valid mode loc old value :
-  owned_valid two_processors mode container_invariant (container_cell loc old)
+  valid_in two_processors mode container_invariant (container_cell loc old)
     (store_command 1%positive loc value) (container_history loc 1%positive value).
 Proof.
   eapply owned_consequence_valid; [intros s r H; exact H |apply owned_store_cell_valid |].
@@ -105,7 +105,7 @@ Proof.
 Qed.
 
 Lemma container_store_some_valid mode loc value :
-  owned_valid two_processors mode container_invariant (container_some_cell loc)
+  valid_in two_processors mode container_invariant (container_some_cell loc)
     (store_command 1%positive loc value) (container_history loc 1%positive value).
 Proof.
   intros s r H n; apply container_some_cell_models in H; destruct H as [old H].
@@ -113,7 +113,7 @@ Proof.
 Qed.
 
 Lemma container_store_flag_valid mode tail old value :
-  owned_valid two_processors mode container_invariant (container_held (A.Spatial (container_flag old) tail))
+  valid_in two_processors mode container_invariant (container_held (A.Spatial (container_flag old) tail))
     (store_command 1%positive 1%positive value) (container_held (A.Spatial (container_flag_history value) tail)).
 Proof.
   eapply owned_consequence_valid; [apply container_held_swap | |apply container_held_restore].
@@ -165,7 +165,7 @@ Definition container_remove := C.Seq container_acquire
   (C.Seq (container_select 1%Z) (C.Seq (store_command 1%positive 1%positive 0%Z) container_release)).
 
 Theorem container_remove_valid :
-  owned_valid two_processors DisjointMode container_invariant A.Emp container_remove container_item.
+  owned_valid two_processors container_invariant A.Emp container_remove container_item.
 Proof.
   eapply owned_sequence_valid with (middle := container_cases A.Emp container_item).
   - eapply owned_consequence_valid; [intros s r H; exact H | |apply container_first_acquire_entails].
@@ -234,7 +234,7 @@ Definition container_return := C.Seq container_acquire
   (C.Seq (container_select 0%Z) (C.Seq (store_command 1%positive 1%positive 1%Z) container_release)).
 
 Theorem container_return_valid :
-  owned_valid two_processors DisjointMode container_invariant container_private_history container_return A.Emp.
+  owned_valid two_processors container_invariant container_private_history container_return A.Emp.
 Proof.
   eapply owned_sequence_valid with (middle := container_cases (container_cell 2%positive 9%Z) container_item).
   - apply owned_valid_overlap_disjoint.
@@ -252,7 +252,7 @@ Definition container_program := C.Seq container_remove
   (C.Seq (store_command 1%positive 2%positive 9%Z) container_return).
 
 Theorem container_core_valid :
-  owned_valid two_processors DisjointMode container_invariant A.Emp container_program A.Emp.
+  owned_valid two_processors container_invariant A.Emp container_program A.Emp.
 Proof.
   eapply owned_sequence_valid; [apply container_remove_valid |].
   eapply owned_sequence_valid; [apply container_store_some_valid |apply container_return_valid].
@@ -261,7 +261,7 @@ Qed.
 Definition container_foreign := container_write 3%positive 2%positive 17%Z.
 
 Theorem owned_container_valid :
-  owned_valid two_processors DisjointMode container_invariant container_foreign container_program container_foreign.
+  owned_valid two_processors container_invariant container_foreign container_program container_foreign.
 Proof.
   eapply owned_consequence_valid; [intros s r H; apply persistent_spatial_emp_right, H | |].
   - apply owned_spatial_frame_valid; [apply container_core_valid |intros x _ H; contradiction].

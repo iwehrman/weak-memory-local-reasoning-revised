@@ -8,11 +8,11 @@ From WMLR Require Import Expressions Languages Machine BufferRelations OrderedBu
 Import ListNotations.
 
 Definition heap_foreign_cell := acceptance_cell 2%positive 7%Z 1%positive (or_introl eq_refl).
-Definition heap_foreign_pre := A.strong_temporal acceptance_invariant A.Emp.
+Definition heap_foreign_pre := A.Strong acceptance_invariant A.Emp.
 Definition heap_foreign_load := C.Prim (C.Common (S.Load 0 (EVal 2%Z))) (EVal 2%Z).
 
 Theorem owned_foreign_writer_load_valid mode :
-  owned_valid two_processors mode A.Emp heap_foreign_pre heap_foreign_load
+  valid_in two_processors mode A.Emp heap_foreign_pre heap_foreign_load
     (A.And heap_foreign_pre (A.Pure (BEq (EVar 0) (EVal 7%Z)))).
 Proof. apply owned_load_any_writer_valid; intros H; contradiction. Qed.
 
@@ -57,7 +57,7 @@ Proof.
 Qed.
 
 Theorem owned_foreign_writer_store_valid mode :
-  owned_valid two_processors mode A.Emp heap_foreign_pre (store_command 2%positive 2%positive 9%Z)
+  valid_in two_processors mode A.Emp heap_foreign_pre (store_command 2%positive 2%positive 9%Z)
     (A.Temporal heap_foreign_pre (A.LeadsTo (EVal 2%Z) (EVal 2%Z) (EVal 9%Z))).
 Proof. apply owned_store_any_writer_valid. Qed.
 
@@ -82,14 +82,14 @@ Proof.
     + intros H; discriminate.
 Qed.
 
-Definition heap_pending_pre := A.strong_temporal checkpoint_foreign_write A.Emp.
+Definition heap_pending_pre := A.Strong checkpoint_foreign_write A.Emp.
 Definition heap_pending_load := C.Prim (C.Common (S.Load 0 (EVal 3%Z))) (EVal 2%Z).
 Definition heap_pending_store := store_command 2%positive 3%positive 9%Z.
 Definition heap_older_duplicates := stm_pending [(3%positive,17%Z);(3%positive,17%Z)].
 Definition heap_pending_whole := stm_pending [(3%positive,17%Z);(3%positive,17%Z);(3%positive,17%Z)].
 
 Theorem owned_buffered_load_store_valid mode :
-  owned_valid two_processors mode A.Emp heap_pending_pre
+  valid_in two_processors mode A.Emp heap_pending_pre
     (C.Seq heap_pending_load heap_pending_store)
     (A.Temporal heap_pending_pre (A.LeadsTo (EVal 3%Z) (EVal 2%Z) (EVal 9%Z))).
 Proof.
@@ -155,7 +155,7 @@ Qed.
 
 Definition heap_same_write := A.LeadsTo (EVal 2%Z) (EVal 1%Z) (EVal 7%Z).
 Definition heap_split_tail := A.Or A.Emp heap_same_write.
-Definition heap_split_pre := A.strong_temporal heap_same_write heap_split_tail.
+Definition heap_split_pre := A.Strong heap_same_write heap_split_tail.
 
 Lemma heap_same_write_models s : persistent_models two_processors s heap_foreign_cell heap_same_write.
 Proof.
@@ -184,7 +184,8 @@ Qed.
     the same tail an overlapping cell. They are independently existential.
     This does not assert that no alternative common witness exists. *)
 Theorem heap_store_independent_witnesses s :
-  persistent_models two_processors s heap_foreign_cell heap_split_pre.
+  persistent_models two_processors s heap_foreign_cell
+    (A.And (A.Spatial heap_same_write heap_split_tail) (A.Temporal heap_same_write heap_split_tail)).
 Proof.
   split.
   - exists heap_foreign_cell, (bare_resource two_processors); split; [apply spatial_empty_right |].
@@ -194,7 +195,7 @@ Proof.
 Qed.
 
 Theorem owned_independent_witness_store_valid mode :
-  owned_valid two_processors mode A.Emp heap_split_pre (store_command 1%positive 2%positive 9%Z)
+  valid_in two_processors mode A.Emp heap_split_pre (store_command 1%positive 2%positive 9%Z)
     (A.Temporal heap_split_pre (A.LeadsTo (EVal 2%Z) (EVal 1%Z) (EVal 9%Z))).
 Proof. apply owned_store_valid. Qed.
 
@@ -211,6 +212,8 @@ Proof.
   split; [apply heap_foreign_cell_environment |]. split.
   - eapply ProgramPrimitive with (p := C.Common (S.Store (EVal 2%Z) (EVal 9%Z))) (i := 1%positive); [reflexivity |].
     eapply PrimitiveStore with (previous := 7%Z); [left; reflexivity |reflexivity |reflexivity].
-  - apply owned_enqueue_temporal_post; [apply heap_store_independent_witnesses |].
+  - apply owned_enqueue_temporal_post; [exists heap_foreign_cell,(bare_resource two_processors);
+    split; [split; [apply spatial_empty_right |apply repaired_temporal_bare_right]
+      |split; [apply heap_same_write_models |left; apply bare_resource_models]] |].
     intros other Hne [v H]; contradiction.
 Qed.

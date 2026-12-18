@@ -4,13 +4,11 @@
 \begin{theorem}[Soundness, \rocq{owned_calculus_sound}]
 Let $J$ be in the invariant fragment and let there be two distinct active
 processors. If $\spec{J}{P}{c}{Q}$ is derivable then
-$\mtruespec{J}{\modedj}{P}{c}{Q}$, and if $c$ contains no $\cunlock$ then
-also $\mtruespec{J}{\modeov}{P}{c}{Q}$.
+$\truespec{J}{P}{c}{Q}$.
 \end{theorem}
 
-The proof is by induction on the mode-indexed derivation, one semantic
-lemma per rule; the overlap-mode half first replays the derivation in
-overlap mode. Both hypotheses are needed: dropping either admits a
+The proof is by induction on the derivation, one semantic lemma per rule.
+Both hypotheses are needed: dropping either admits a
 derivation of an invalid specification (Sections~\ref{sec:changes}
 and~\ref{sec:calculus}).
 No rule has a premise about safety or validity. \rn{cons} and \rn{unlock}
@@ -27,15 +25,28 @@ free and the pool satisfies $J$, or the resource holds the lock and the
 pool is empty.
 \end{theorem}
 
-Adequacy instantiates the external frame as empty, which satisfies both
-modes, so a client never discharges a mode condition.
+Adequacy instantiates the external frame as empty.
+
+\paragraph{Temporal framing.}
+The lemma for \rn{frame-tm} holds of every valid specification, derivable
+or not. If $c$ contains no $\cunlock$ and modifies no variable of $R$, then
+$\truespec{J}{P}{c}{Q}$ implies $\truespec{J}{R \fseq P}{c}{R \fseq Q}$
+(\rocq{owned_valid_temporal_frame_unlock_free}). The history $R$ joins the
+external frame, which then overlaps the thread's addresses, and the safety
+predicate promises nothing about such frames. The proof supplies what is
+missing: for a command that never releases the lock, safety against
+disjoint frames implies safety against every compatible frame
+(\rocq{owned_safe_disjoint_overlap}). This step needs no hypothesis on
+the invariant or the processors. The two strong temporal frame rules
+likewise preserve validity, \rn{frame-stm} for every command and
+\rn{frame-stm-r} for every command without a store.
 
 \paragraph{Share.}
 The original \rn{share} is unsound next to the transferring \rn{lock}: a
 command that ends with the lock held has the invariant in its own hands,
 and \rn{share} would count it twice. It is sound when every
-model of $P$ and of $Q$ is lock-free: then $\mtruespec{J}{m}{P}{c}{Q}$
-implies $\mtruespec{\femp}{m}{J \fsep P}{c}{J \fsep Q}$, in either mode. The condition
+model of $P$ and of $Q$ is lock-free: then $\truespec{J}{P}{c}{Q}$
+implies $\truespec{\femp}{J \fsep P}{c}{J \fsep Q}$. The condition
 must be semantic; a postcondition that merely omits the token syntactically
 can still hide it under $\bexpt$.
 
@@ -48,5 +59,6 @@ fairness or deadlock, and an execution stopped inside a critical section
 need not satisfy the invariant.
 
 The standing hypotheses are used less than one might expect. The frame
-rules, the concurrency rule and the heap axioms need neither two processors
-nor, except for \rn{frame-tm}, the fragment.
+rules, the concurrency rule and the heap axioms do not need two
+processors, and of these only the temporal and strong temporal frame rules
+need the fragment.

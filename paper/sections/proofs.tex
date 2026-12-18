@@ -1,8 +1,7 @@
 \section{How proofs proceed}
 \label{sec:proofs}
 
-The dissertation gave few examples. This section gives five, in increasing
-size. All are derivations in the calculus of Section~\ref{sec:calculus},
+The dissertation gave few examples. This section gives six. All are derivations in the calculus of Section~\ref{sec:calculus},
 checked by Rocq. Appendix~\ref{app:examples} gives the programs and
 specifications of the larger ones in full.
 
@@ -13,8 +12,9 @@ For any invariant,
   \spec{J}{x \fcell u}{\cseq{\cstore{x}{v}_i}{\cfence_i}}{x \fcell v}
 \]
 is derivable: \rn{store-any} gives
-$x \fcell u \fseq x \fwrite{i} v$, \rn{frame-tm} carries that history
-across $\cfence_i$, and a drained history collapses to its last write. This
+$x \fcell u \fseq x \fwrite{i} v$, \rn{frame-stm} carries that history
+across $\cfence_i$, whose precondition is $\femp$, and a drained history
+collapses to its last write. This
 is the store rule of ordinary separation logic. The same specification
 without the fence is \emph{invalid}:
 the store may terminate with its write still buffered, and a cell assertion
@@ -29,12 +29,12 @@ The load may find the write in $i$'s buffer or, if it has flushed, in the
 heap. The assertion $x \fwrite{i} v$ holds in both cases.
 
 After $\cstore{x}{v}_i$ the thread holds $R \fseq x \fwrite{i} v$, where
-$R$ describes the older state of $x$. The load axiom wants the loaded write
-to be spatially separate from the rest, and an old cell cannot be separated
-spatially from a newer write to the same address. The temporal frame rule
-is what resolves this. The newest write alone satisfies the axiom's
-precondition, with $\femp$ for $P$; the older history is a
-temporal frame, provided $r$ is free in none of $J$, $R$, $x$, $i$, $v$:
+$R$ describes the older state of $x$. The load axiom speaks of the newest
+write to the address and nothing else. Memory at other addresses could be
+set aside by \rn{frame-sp} or by either strong temporal frame rule, but an
+old cell is at the same address as the write. The temporal frame rule is
+what sets it aside, provided $r$ is free in none of $J$, $R$, $x$, $i$,
+$v$:
 \[
 \inferrule*[right=frame-tm]
   {\spec{J}{x \fwrite{i} v}{\cload{r}{x}_i}
@@ -90,10 +90,11 @@ Three things are visible in it.
 address the thread never touches, so a single \rn{frame-sp} around the
 entire program carries it, across both releases.
 
-\emph{The temporal frame rule carries the private write across the second
-acquisition.} $H(x,9)$ is overlapping history, possibly still buffered.
-\rn{frame-tm} places it before the acquired state, and the barrier that
-\rn{lock} delivers then drains it, leaving $x \fcell 9$.
+\emph{A frame rule carries the private write across the second
+acquisition.} $H(x,9)$ is history, possibly still buffered. \rn{lock}
+starts from $\femp$, so \rn{frame-stm} places $H(x,9)$ before the acquired
+state, and the barrier that \rn{lock} delivers then drains it, leaving
+$x \fcell 9$.
 
 \emph{Releases are justified by entailment.} The two \rn{unlock} premises
 are $(H(f,0) \fsep X) \fseq \fbar{1} \sentails J \fsep X$ and
@@ -116,10 +117,38 @@ The container's derivation applies \rn{cons} ten times and needs sixteen
 entailments that are not identities. Most are rearrangements, a few are the
 laws about barriers and histories used above, and the hardest is at the
 second acquisition. All sixteen are derived in the assertion proof system
-of Section~\ref{sec:assertion-rules}, and none of its 47 rules had to be
-added to for the purpose. The same is true of the two examples that follow.
+of Section~\ref{sec:assertion-rules}, with no rule added for the purpose. The same is true of the two examples that follow.
 The retrying version of the container has not been migrated and still
 discharges some entailments semantically.
+
+\subsection{Order kept across a release}
+\label{sec:order}
+
+The strong temporal conjunction records the order of a processor's writes
+to different cells, and \rn{frame-stm} keeps that record across any
+command. Let $J$ be a cell $z \fcell 0$. Processor $1$ holds the lock and
+the cell, and processor $2$ has a pending write $Y$ to $y$ followed by a
+pending write $X$ to $x$. Processor $1$ releases, and processor $2$ then
+stores $9$ to $x$, a write $N$:
+\[
+  \spec{J}{Y \fsseq (\flock{1} \fsep z \fcell 0 \fsep X)}
+        {\cseq{\cunlock_1}{\cstore{x}{9}_2}}
+        {Y \fsseq (X \fseq N)} .
+\]
+\rn{frame-stm} carries $Y$ across the release, which \rn{frame-tm} may not
+do, and the store then takes $Y \fsseq X$ to $Y \fsseq (X \fseq N)$. The
+postcondition says that buffer $2$ holds $Y$, $X$, $N$ in that order, as
+far as they are still pending. The order is needed: from the spatial
+precondition $Y \fsep X$ the store has no derivation with this
+postcondition, and the specification is invalid
+(\rocq{spatial_input_store_underivable}).
+
+That is all the order is used for. It appears in the specification of the
+resulting buffer. No rule of this calculus lets a program observe the
+order of writes to different cells through a register, a fault or a
+branch. Another processor could observe it only by reading cells it does
+not own, which this calculus forbids and the judgment of
+Section~\ref{sec:daring} allows in part.
 
 \subsection{The dissertation's example}
 \label{sec:own-example-repaired}

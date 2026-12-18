@@ -24,9 +24,12 @@ pointwise implications
     back & \kerr \\
 \rn{frame-tm} for every specification
   & \rn{frame-tm} only for commands that contain no $\cunlock$ & \kerr \\
-\rn{frame-stm}
-  & Omitted. Sound for one common split of the frame, unsound for
-    $(R \fsep P) \conj (R \fseq P)$ & \kerr \\
+$P \fsseq Q$ abbreviates $(P \fsep Q) \conj (P \fseq Q)$
+  & $P \fsseq Q$ is a connective, with one division of memory for both;
+    \rn{frame-stm} is then sound & \kerr \\
+\rn{load} carries a tail of later writes
+  & \rn{load} has no tail; a right-hand frame rule for $\fsseq$ supplies
+    it & \kchoice \\
 \rn{share}
   & Holds as a theorem outside the calculus, and only when the
     precondition and postcondition are lock-free & \kforced \\
@@ -43,7 +46,7 @@ Any set of processors
 \label{tab:changes}
 \end{table}
 
-Three of these need a word of explanation.
+Four of these need a word of explanation.
 
 \paragraph{Transferring lock rules.}
 Section~\ref{sec:local-errors} observed that the original predicate forgets
@@ -51,9 +54,36 @@ the invariant at acquisition. The standard cure, from concurrent separation
 logic, is to move ownership with the lock: acquiring gives the thread the
 cells of $J$, and releasing requires it to give back cells satisfying $J$.
 \rn{inv} then has nothing left to do. Removing it is also what blocks the
-three derivations of Section~\ref{sec:inconsistent}, all of which are
+two derivations of Section~\ref{sec:inconsistent}, both of which are
 proofs about $\cskip$: restricting the frame rules alone would not have
 been enough.
+
+\paragraph{Strong temporal conjunction.}
+The dissertation defines strong temporal separation of memories as a single
+operation: $\nu_0 \msseq \nu_1$ is the temporal combination of a pair that
+is also spatially compatible. Its assertion $P \fsseq Q$ is instead the
+conjunction $(P \fsep Q) \conj (P \fseq Q)$, and the two conjuncts are free
+to divide memory differently. The two readings agree when all models of $P$
+occupy the same addresses, and likewise all models of $Q$
+(\rocq{exact_abbreviation}). That covers writes, cells, barriers, locks and
+their combinations. A disjunction separates the two readings, and
+\rn{frame-stm} then fails in the same manner as \rn{frame-tm}. Let $J$ be a cell
+$z \fcell 0$. Processor $1$ holds the lock and that cell, and processor $2$
+has a pending write $X$ to $x$ followed by a pending write $Y$ to $y$. With
+$Q = X \disj (X \fseq Y)$, the release
+$\spec{J}{\flock{1} \fsep z \fcell 0 \fsep Q}{\cunlock_1}{Q}$ is valid.
+Frame $R = Y \disj z \fcell 0$. The spatial conjunct of the framed
+precondition holds with $R$ as $Y$, and the temporal conjunct with $R$ as an
+invented earlier copy of the cell. After the release the thread has no
+cell, and $Y$ does not precede $X$, so the temporal conjunct of the framed
+postcondition fails (\rocq{owned_strong_temporal_counterexample}).
+
+In the repair $P \fsseq Q$ is a connective. It holds of a memory that
+divides temporally into a model of $P$ and a model of $Q$ at disjoint
+addresses, which is the dissertation's operation on memories. Under that
+reading \rn{frame-stm} is sound for every command, a release included, and
+the algebra the dissertation claimed for the conjunction holds
+(Appendix~\ref{app:statements}).
 
 \paragraph{The cell.}
 A thread that acquires the lock can vouch for its own buffer, which the

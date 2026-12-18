@@ -3,8 +3,10 @@
 
 The judgment is again $\spec{J}{P}{c}{Q}$. The rules \rn{skip},
 \rn{assume}, \rn{assert}, \rn{fence}, \rn{store}, \rn{seq}, \rn{cons},
-\rn{disj}, \rn{choice}, \rn{loop} and \rn{frame-sp} are those of
-Figure~\ref{fig:original}. Figure~\ref{fig:repaired} shows the rest.
+\rn{disj}, \rn{choice}, \rn{loop}, \rn{frame-sp} and \rn{frame-stm} are
+those of Figure~\ref{fig:original}, with $\fsseq$ read as the connective of
+Section~\ref{sec:changes}. Figure~\ref{fig:repaired} shows the rest. The
+calculus has 22 rules (Appendix~\ref{app:rules}).
 
 \begin{figure}[!ht]
 \small
@@ -21,10 +23,18 @@ Figure~\ref{fig:original}. Figure~\ref{fig:repaired} shows the rest.
    c \text{ contains no } \cunlock}
   {\spec{J}{R \fseq P}{c}{R \fseq Q}}
 \and
+\inferrule[frame-stm-r]
+  {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil \\
+   c \text{ contains no store}}
+  {\spec{J}{P \fsseq R}{c}{Q \fsseq R}}
+\and
+\inferrule[load]
+  {x \notin \fv{J,e,i,e'}}
+  {\spec{J}{e \fwrite{i} e'}{\cload{x}{e}_i}{e \fwrite{i} e' \conj x = e'}}
+\and
 \inferrule[load-any]
-  {x \notin \fv{J,e,e',P}}
-  {\spec{J}{e \fcell e' \fsseq P}{\cload{x}{e}_i}
-         {(e \fcell e' \fsseq P) \conj x = e'}}
+  {x \notin \fv{J,e,e'}}
+  {\spec{J}{e \fcell e'}{\cload{x}{e}_i}{e \fcell e' \conj x = e'}}
 \and
 \inferrule[store-any]{ }
   {\spec{J}{e \fcell e'' \fsseq P}{\cstore{e}{e'}_i}
@@ -39,27 +49,42 @@ Figure~\ref{fig:original}. Figure~\ref{fig:repaired} shows the rest.
   {\spec{J}{\exists x \st P}{c}{Q}}
 \end{mathpar}
 \caption{Rules of the repaired calculus that differ from
-Figure~\ref{fig:original}. \rn{load} is the original axiom with
-$x \notin \fv{J,e,i,e',P}$, and \rn{conc} is the original rule with
+Figure~\ref{fig:original}. \rn{conc} is the original rule with
 $\mod{c_k} \cap \fv{J} = \nil$ added.}
 \label{fig:repaired}
 \end{figure}
 
 \paragraph{The temporal frame rule.}
 \rn{frame-tm} is the dissertation's rule with one more side condition: the
-command must not contain $\cunlock$, anywhere. The reason is the semantic
-one of Section~\ref{sec:model}. What the rules derive for a command that never releases is
-valid in overlap mode, where overlapping history is tolerated; the
-general \rn{unlock} rule is provided only in disjoint mode. The mechanized judgment carries the mode as an
-index and has 21 rules, among them a temporal frame rule for overlap mode
-and a rule weakening overlap to disjoint (Appendix~\ref{app:rules}). The
-judgment displayed here is its disjoint mode, and the displayed
-\rn{frame-tm} is derived in it: a derivation for a command without
-$\cunlock$ can be replayed in overlap mode, framed, and weakened. The side condition is exact for the calculus: among the derivable
-specifications, those with an overlap-mode derivation are the ones whose
-command contains no $\cunlock$. It is also
-needed: \rn{frame-tm} applied to a valid specification of a release can
-yield an invalid one.
+command must not contain $\cunlock$, anywhere. The condition is needed.
+Applied to a valid specification of a release, the unrestricted rule can
+yield an invalid one (\rocq{owned_disjoint_temporal_frame_counterexample}).
+With the condition, the rule preserves validity for every specification,
+whether or not it is derivable (Section~\ref{sec:results}).
+
+\paragraph{The strong temporal frame rules.}
+$R \fsseq P$ places $R$ before $P$ and at other addresses. $R$ therefore
+cannot hold a stale copy of anything the command gives away, and
+\rn{frame-stm} has no condition on the command. It frames across a release.
+It also does some of the work of \rn{frame-tm}. Since $R \fsseq \femp$ is
+$R$, and a strong temporal conjunction is in particular a temporal one, a
+command proved from $\femp$ extends any history:
+$\spec{J}{\femp}{c}{Q}$ gives $\spec{J}{R}{c}{R \fseq Q}$ for every $c$.
+
+\rn{frame-stm-r} frames on the other side, setting aside later writes at
+other addresses. The dissertation reports that earlier versions of the
+logic had this rule without a restriction on the command, and dropped it
+because it is unsound for a store: the new write goes after the frame's
+writes and the rule would put it before them (its Section~5.1). That
+observation is correct (\rocq{store_right_frame_refuted}), and the store is
+the only obstacle. The rule is sound for every command that contains no
+store.
+
+The rule allows the small load axiom that the dissertation gave up along
+with it. \rn{load} in Figure~\ref{fig:repaired} mentions only the newest
+write to the address, and the original axiom, with its tail $P$ of later
+writes, is derived by framing $P$ on the right. \rn{store} keeps its tail,
+because the new write belongs after $P$ and no frame rule can put it there.
 
 \paragraph{Lock and unlock.}
 \rn{lock} delivers the invariant together with the acquirer's barrier.
@@ -86,24 +111,37 @@ supply every processor's mark.
 \label{sec:assertion-rules}
 
 The dissertation left entailment between assertions semantic. The judgment
-$P \vdash_a Q$ has 47 rules, none of which refers to satisfaction:
+$P \vdash_a Q$ has 52 rules, none of which refers to satisfaction:
 \begin{itemize}[nosep]
   \item the usual rules for $\conj$, $\disj$, $\exists$, $\forall$,
         substitution and equality, and a rule admitting a valid implication
         between boolean expressions;
-  \item for $\fsep$ and $\fseq$: units, associativity, monotonicity,
-        distribution over $\disj$ and $\exists$, movement of a pure
-        conjunct in and out, and commutativity of $\fsep$;
+  \item for all three conjunctions: units, associativity, monotonicity,
+        distribution over $\disj$ and $\exists$, and movement of a pure
+        conjunct in and out; and commutativity of $\fsep$;
+  \item for $\fsseq$: it entails both $\fsep$ and $\fseq$, it exchanges
+        with $\fsep$, it passes through $\fseq$ on either side, and it is
+        introduced from $P \fseq Q$ when $P$ and $Q$ are at different
+        addresses;
   \item the three adjunctions for the implications;
   \item for barriers, locks and writes, the surviving laws of
         Appendix~\ref{app:statements};
-  \item two laws for cells: cells at distinct addresses compose spatially
-        exactly when they compose temporally, and
-        $e \fcell u \fseq e \fcell v \vdash_a e \fcell v$.
+  \item two laws for cells: cells that compose spatially also compose
+        temporally, and $e \fcell u \fseq e \fcell v \vdash_a e \fcell v$.
 \end{itemize}
-Strong temporal conjunction has no rules of its own. It is an abbreviation,
-and what is true of it follows from the rules for $\conj$, $\fsep$ and
-$\fseq$. The system is sound (\rocq{assertion_derivation_sound}) for all
+The introduction rule has to know where an assertion keeps its memory. A
+syntactic judgment gives an assertion a finite list of address expressions
+that bounds the addresses of its models: no address for $\femp$, a barrier
+or a lock, one for a write or a cell, and the two lists together for a
+disjunction or any of the three conjunctions. A bare boolean has no bound,
+since it holds of any memory, and $b \conj P$ has the bound of $P$. The rule then reads
+\[
+  \Bigl(\bigwedge\nolimits_{k,l} e_k \neq f_l\Bigr) \conj (P \fseq Q)
+  \;\vdash_a\; P \fsseq Q
+\]
+where the $e_k$ bound $P$ and the $f_l$ bound $Q$. When either side has no
+address there is nothing to check, so $P \fseq \fbar{e} \vdash_a P \fsseq
+\fbar{e}$ for every $P$. The system is sound (\rocq{assertion_derivation_sound}) for all
 assertions and all processor domains. Exclusivity of cells, collapse of a
 drained history onto its last write, and hiding of a cell's value are
 derived in it, and the bound-variable renaming they need is itself proved. No completeness is claimed.
@@ -126,7 +164,8 @@ restores the invariant.
 
 In the repaired calculus \rn{fence-g} is derived exactly as the
 dissertation displays it, and \rn{load-p} keeps its original form with the
-freshness of the loaded variable made explicit. \rn{lock-g}, \rn{lock-b} and the
+freshness of the loaded variable made explicit. The original \rn{load} and
+its counterpart for cells are derived from the small axioms. \rn{lock-g}, \rn{lock-b} and the
 \rn{locked} wrapper are derived in a form that carries the transferred
 invariant. The unlock variants are derived for the empty invariant, the
 general case being \rn{unlock} itself. The ``daring'' rules for unlocked

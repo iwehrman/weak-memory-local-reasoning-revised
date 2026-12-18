@@ -1,9 +1,10 @@
 \section{The definitions that changed}
 \label{app:definitions}
 
-Three definitions of the dissertation's model were replaced
-(Table~\ref{tab:local}). The first two admit fewer compositions than the originals, and the third
-adds a requirement to each implication.
+Four definitions of the dissertation's model were replaced
+(Table~\ref{tab:local}). The first two admit fewer compositions than the
+originals, the third adds a requirement to each implication, and the
+fourth asks the two halves of a conjunction to agree.
 
 \paragraph{Buffer overriding.}
 Originally, $b \override b'$ is the set of interleavings of the buffers $b$
@@ -32,6 +33,19 @@ at every implication in an assertion, nested ones included. It does not
 follow that a repaired assertion has fewer models than the original one,
 because the antecedent of an implication is reinterpreted too.
 
+\paragraph{Strong temporal conjunction.}
+Originally, $P \fsseq Q$ abbreviates $(P \fsep Q) \conj (P \fseq Q)$: $\nu$
+is a spatial combination of a model of $P$ and a model of $Q$, and also a
+temporal combination of two such models, possibly different ones. In the
+repair it is a connective. $\nu$ satisfies $P \fsseq Q$ when there are
+$\nu_0$ satisfying $P$ and $\nu_1$ satisfying $Q$ with both
+$\nu \in \nu_0 \msep \nu_1$ and $\nu = \nu_0 \mseq \nu_1$. Equivalently,
+$\nu = \nu_0 \mseq \nu_1$ and the two share no address
+(\rocq{common_characterization}). The repaired reading entails the
+original one. The two coincide when $P$ and $Q$ are each built from
+$\femp$, barriers, locks, writes and cells by the three conjunctions and
+by conjunction with a boolean (\rocq{exact_fragment_introduction}).
+
 \FloatBarrier
 \section{The safety predicate in full}
 \label{app:safety}
@@ -56,15 +70,14 @@ resources reachable by any number of steps of two kinds:
 \end{itemize}
 
 \paragraph{Environments.}
-An \emph{environment} of $\nu$ at stack $s$, in mode $m$, consists of a
+An \emph{environment} of $\nu$ at stack $s$ consists of a
 pool $\mu_J$, a frame resource $\nu_F$, a machine memory $\mu_0$ and a
 phase $\phi$, which is either \textsf{free} or $\textsf{held}(i)$, such
 that
 \begin{enumerate}[nosep]
   \item $\mu_0 \in \mu_J \ssep \mu$ for the memory $\mu$ of some resource in
         $\nu_F \mhash \nu$;
-  \item in mode $\modedj$, the addresses of $\nu_F$ and of $\nu$ are
-        disjoint;
+  \item the addresses of $\nu_F$ and of $\nu$ are disjoint;
   \item if $\phi = \textsf{free}$, no processor is blocked in $\mu_0$ and
         $(s,\mu_J,\setprocessors) \sentails J$; and
   \item if $\phi = \textsf{held}(i)$, $\mu_0$ holds the lock for $i$, and
@@ -96,8 +109,8 @@ permitted \emph{update} when
 \end{enumerate}
 
 \paragraph{Safety and validity.}
-$\safe{0}{c,s,\nu,J,Q}$ always holds. $\safe{n+1}{c,s,\nu,J,Q}$ holds in
-mode $m$ when, for every future $\nu_1 \modrefines \nu$:
+$\safe{0}{c,s,\nu,J,Q}$ always holds. $\safe{n+1}{c,s,\nu,J,Q}$ holds
+when, for every future $\nu_1 \modrefines \nu$:
 \begin{enumerate}[nosep]
   \item if $c$ is $\cskip$ then $s,\nu_1 \sentails Q$; and
   \item for every environment $(\mu_J,\nu_F,\mu_0,\phi)$ of $\nu_1$ at $s$,
@@ -107,13 +120,23 @@ mode $m$ when, for every future $\nu_1 \modrefines \nu$:
     $s'$, the step is a permitted update from $(\nu_1,\mu_J,\phi)$ to
     $(\nu',\mu'_J,\phi')$, and $\safe{n}{c',s',\nu',J,Q}$.
 \end{enumerate}
-$\mtruespec{J}{m}{P}{c}{Q}$ holds when $s,\nu \sentails P$ implies
-$\safe{n}{c,s,\nu,J,Q}$ in mode $m$ for every $n$. Flushes by the machine are not program steps. When $J$ is in the
+$\truespec{J}{P}{c}{Q}$ holds when $s,\nu \sentails P$ implies
+$\safe{n}{c,s,\nu,J,Q}$ for every $n$. Flushes by the machine are not program steps. When $J$ is in the
 invariant fragment the pool has no buffered writes, so each flush belongs
 either to the local resource or to the frame. A local flush is covered by
 the quantification over futures. A flush of the frame is covered by
 choosing the environment again, since the definition quantifies over all
 of them.
+
+\paragraph{Overlapping frames.}
+The proof of \rn{frame-tm} uses a second predicate, which differs only in
+dropping the second condition on environments, so that the frame may share
+addresses with $\nu$. It implies the first. For a command that contains no
+$\cunlock$ the first implies it, for every $J$ and at every $n$
+(\rocq{owned_safe_disjoint_overlap}). The proof removes the frame's memory
+from an overlapping environment, keeping its blocked processors, runs the
+step against what is left, and puts the memory back. A release is the one
+step whose new pool could collide with what was removed.
 
 \FloatBarrier
 \section{Assertion laws, original and repaired}
@@ -123,76 +146,80 @@ of them.
 The dissertation states its laws for assertions in two figures, one of
 equivalences and one of entailments (Figures~4.5 and~4.6).
 Table~\ref{tab:algebra} classifies every one of them in the final
-interpretation. A proved law holds for all assertions, implications
-included, and all processor domains. Each refuted law is also refuted in
-the dissertation's original interpretation. The last column marks the laws
-that the proof system $P \vdash_a Q$ of Section~\ref{sec:calculus} has as
-rules, for $\fsep$ and $\fseq$, with the lock law in the form given in
-its note.
+interpretation, in which $\fsseq$ is a connective. A proved law holds for
+all assertions, implications included, and all processor domains. Every
+law in the table that is proved or qualified is a rule of the proof system
+$P \vdash_a Q$ of Section~\ref{sec:calculus} or is derived in it.
 
 \begin{table}[!ht]
 \small
-\begin{tabularx}{\textwidth}{@{}p{0.40\textwidth}lXc@{}}
+\begin{tabularx}{\textwidth}{@{}p{0.42\textwidth}lX@{}}
 \toprule
-Law ($\bullet$ ranges over $\fsep$, $\fseq$, $\fsseq$) & Status & Note
-  & $\vdash_a$ \\
+Law ($\bullet$ and $\circ$ range over $\fsep$, $\fseq$, $\fsseq$) & Status
+  & Note \\
 \midrule
-$P \fgen \femp \sequiv P \sequiv \femp \fgen P$ & proved & all three
-  & \checkmark \\
-$(P \fgen Q) \fgen R \sequiv P \fgen (Q \fgen R)$
-  & proved for $\fsep$, $\fseq$ & refuted for $\fsseq$, both directions
-  & \checkmark \\
-$P \fsep Q \sequiv Q \fsep P$ & proved & & \checkmark \\
+$P \fgen \femp \sequiv P \sequiv \femp \fgen P$ & proved & all three \\
+$(P \fgen Q) \fgen R \sequiv P \fgen (Q \fgen R)$ & proved & all three \\
+$P \fsep Q \sequiv Q \fsep P$ & proved & \\
 $P \fgen \flock{e} \sequiv \flock{e} \fgen P$ & proved
-  & indeed $P \fseq \flock{e} \sequiv P \fsep \flock{e}$ & \checkmark \\
+  & indeed the three compositions with a lock agree \\
 $\flock{e} \fgen \flock{f} \sequiv \bexpf$ & qualified
-  & needs a processor blocked by both & \checkmark \\
-$\fbar{e} \fgen \fbar{e} \sequiv \fbar{e}$ & proved & & \checkmark \\
+  & needs a processor blocked by both \\
+$\fbar{e} \fgen \fbar{e} \sequiv \fbar{e}$ & proved & all three \\
 $(P \fgen Q) \fseq \fbar{e}$\newline
-\hspace*{1em}$\sequiv (P \fseq \fbar{e}) \fgen (Q \fseq \fbar{e})$ & proved & all three
-  & \checkmark \\
-$P \fsseq \fbar{e} \sequiv P \fseq \fbar{e}$ & proved & & \\
-$\flock{e} \fseq \fbar{e} \sequiv \flock{e} \fsep \fbar{e}$ & proved & & \\
-$e \fwrite{e'} e'' \fsep e \fwrite{f'} f'' \sequiv \bexpf$ & proved &
-  & \checkmark \\
+\hspace*{1em}$\sequiv (P \fseq \fbar{e}) \fgen (Q \fseq \fbar{e})$ & proved
+  & all three \\
+$P \fsseq \fbar{e} \sequiv P \fseq \fbar{e}$ & proved & \\
+$\flock{e} \fseq \fbar{e} \sequiv \flock{e} \fsep \fbar{e}$ & proved & \\
+$e \fwrite{e'} e'' \fsep e \fwrite{f'} f'' \sequiv \bexpf$ & proved & \\
 $e \fwrite{i} e' \fseq e \fwrite{i} f \fseq \fbar{i} \sequiv
- e \fwrite{i} f \fseq \fbar{i}$ & proved & & \checkmark \\
+ e \fwrite{i} f \fseq \fbar{i}$ & proved & \\
 \midrule
-$\fbar{e} \sentails \femp$; monotonicity of $\fgen$ & proved &
-  & \checkmark \\
+$\fbar{e} \sentails \femp$; monotonicity of $\fgen$ & proved & \\
 $e \fpointsto f \sentails e \fwrite{e'} f$ & qualified
-  & $e'$ must denote an active processor & \checkmark \\
+  & $e'$ must denote an active processor \\
 $P \fsseq Q \sentails P \fsep Q$ and $P \fsseq Q \sentails P \fseq Q$
-  & proved & & \\
-Small exchange, $\fsseq$ outermost & refuted
-  & under either reading of its premise & \\
-Small exchange between $\fsep$ and $\fseq$ & refuted or vacuous
-  & refuted for the premise as displayed; read as an inclusion of
-    connectives, the premise forces an empty processor set & \\
-Full exchange for $\fsep$ and $\fsseq$ & refuted & & \\
+  & proved & \\
+Small exchange:\newline
+\hspace*{1em}$P \fgen (Q \circ R) \sentails (P \fgen Q) \circ R$\newline
+\hspace*{1em}$(P \circ Q) \fgen R \sentails P \circ (Q \fgen R)$
+  & proved in part
+  & holds when $\bullet$ is $\circ$ or $\bullet$ is $\fsseq$; refuted for
+    the other four pairs \\
+Full exchange:\newline
+\hspace*{1em}$(P \fsep Q) \fsseq (R \fsep S) \sentails
+  (P \fsseq R) \fsep (Q \fsseq S)$ & proved & \\
 \bottomrule
 \end{tabularx}
 \caption{The original assertion laws, classified.}
 \label{tab:algebra}
 \end{table}
 
-The pattern is simple to state. The laws that rebracket or exchange
-through $\fsseq$ fail, for the reason \rn{frame-stm} fails: the two
-conjuncts of $P \fsseq Q$ choose their splits independently. No exchange
-law between different conjunctions is usable. The remaining laws survive,
-two of them with a side condition. The unit laws needed the
-most care, since composing with an empty resource can add completeness
-marks, and the proof must show that no assertion, however many implications
-it contains, can tell.
+With $\fsseq$ read as one division of memory, the two figures hold almost
+as the dissertation gives them. Two laws need a side condition. Small
+exchange follows the order among the conjunctions: $\fsseq$ entails both
+$\fsep$ and $\fseq$, which are incomparable, and the law holds exactly
+when the outer conjunction entails the inner one. The full exchange law
+is the one the dissertation takes from Hoare et al.~\cite{hoare11}, with
+$\fsseq$ as sequential and $\fsep$ as concurrent composition. Among pairs
+of distinct conjunctions it holds for that pair alone, and its converse
+fails (\rocq{full_exchange_table}). The unit laws needed the most care,
+since composing with an empty resource can add completeness marks, and the
+proof must show that no assertion, however many implications it contains,
+can tell.
 
-The proof system has 47 rules (\rocq{assertion_derivation}). Besides the
-laws marked in the table it has the usual structural and logical rules,
+Under the original abbreviation the picture is different. Associativity
+of $\fsseq$, its small exchange laws and the full exchange law are all
+refuted, because the two conjuncts choose their divisions independently.
+
+The proof system has 52 rules (\rocq{assertion_derivation}). Besides the
+laws of the table it has the usual structural and logical rules,
 substitution and equality, a rule admitting valid implications between
-boolean expressions and a case split on a boolean, the distribution of
-$\fsep$ and $\fseq$ over $\disj$ and $\exists$, and the rules of
+boolean expressions and a case split on a boolean, the distribution of the
+three conjunctions over $\disj$ and $\exists$, and the rules of
 Figure~\ref{fig:assertion-rules}, which have no counterpart among the
-dissertation's laws. In the figure $\fgen$ stands for either $\fsep$ or
-$\fseq$, and $P \dashv\vdash_a Q$ abbreviates the two rules
+dissertation's laws. In the figure $\fgen$ stands for any of the three
+conjunctions, and $P \dashv\vdash_a Q$ abbreviates the two rules
 $P \vdash_a Q$ and $Q \vdash_a P$.
 
 \begin{figure}[!ht]
@@ -200,7 +227,9 @@ $P \vdash_a Q$ and $Q \vdash_a P$.
 \begin{mathpar}
 (b \conj P) \fgen Q \dashv\vdash_a b \conj (P \fgen Q)
 \and
-P \fseq \fbar{e} \vdash_a P \fsep \fbar{e}
+\inferrule{e_k \text{ bound } P \\ f_l \text{ bound } Q}
+  {\bigl(\bigwedge\nolimits_{k,l} e_k \neq f_l\bigr) \conj (P \fseq Q)
+   \vdash_a P \fsseq Q}
 \\
 \inferrule{P \fsep Q \vdash_a R}{Q \vdash_a P \fsepi R}
 \and
@@ -208,14 +237,15 @@ P \fseq \fbar{e} \vdash_a P \fsep \fbar{e}
 \and
 \inferrule{Q \fseq P \vdash_a R}{Q \vdash_a R \fseqri P}
 \\
-e \neq f \conj (e \fcell e' \fseq f \fcell f') \dashv\vdash_a
-e \neq f \conj (e \fcell e' \fsep f \fcell f')
+e \fcell e' \fsep f \fcell f' \vdash_a e \fcell e' \fseq f \fcell f'
 \and
 e \fcell e' \fseq e \fcell e'' \vdash_a e \fcell e''
 \end{mathpar}
 \caption{Assertion rules with no counterpart among the dissertation's
 laws. The rule for pure conjuncts has a mirror image, and each implication
-rule is invertible; only the introduction direction is shown.}
+rule is invertible; only the introduction direction is shown. The address
+bounds of the introduction rule are described in
+Section~\ref{sec:assertion-rules}.}
 \label{fig:assertion-rules}
 \end{figure}
 
@@ -223,95 +253,103 @@ A few rules do most of the work in the derivations of
 Section~\ref{sec:proofs}. The barrier rules say that a barrier is an empty
 resource that can be duplicated, and that draining a composite drains each
 part. The lock rules say that a lock assertion carries no history, so its
-temporal and spatial compositions agree. The collapse rule for writes says
-that once a processor's writes in a history have drained, only its last
-write to an address is visible. The two cell rules are what make cells behave like
-ordinary heap cells: cells at different addresses can be reordered freely,
-and a later cell at the same address overwrites an earlier one.
+compositions agree. The collapse rule for writes says that once a
+processor's writes in a history have drained, only its last write to an
+address is visible. The cell rules are what make cells behave like
+ordinary heap cells: a later cell at the same address overwrites an
+earlier one, and cells at different addresses can be reordered freely.
+The reordering is derived, the direction from temporal to spatial by the
+introduction rule. The same rule gives
+$P \fseq \fbar{e} \vdash_a P \fsep \fbar{e}$ for every $P$.
 
 \FloatBarrier
 \section{The repaired calculus in full}
 \label{app:rules}
 
-Figure~\ref{fig:full} gives the mechanized calculus, whose judgment
-$\mspec{J}{m}{P}{c}{Q}$ carries a mode $m$, either $\modeov$ or $\modedj$.
-The judgment of Section~\ref{sec:calculus} is its disjoint mode.
+Figure~\ref{fig:full} gives the calculus as mechanized.
 
 \begin{figure}[!htp]
 \small
 \begin{mathpar}
-\inferrule[skip]{ }{\mspec{J}{m}{P}{\cskip_i}{P}}
+\inferrule[skip]{ }{\spec{J}{P}{\cskip_i}{P}}
 \and
-\inferrule[assume]{ }{\mspec{J}{m}{\neg b \disj P}{\cassume{b}_i}{P}}
+\inferrule[assume]{ }{\spec{J}{\neg b \disj P}{\cassume{b}_i}{P}}
 \and
-\inferrule[assert]{ }{\mspec{J}{m}{b \conj P}{\cassert{b}_i}{P}}
+\inferrule[assert]{ }{\spec{J}{b \conj P}{\cassert{b}_i}{P}}
 \and
 \inferrule[assign]{x \notin \fv{J}}
-  {\mspec{J}{m}{P\subst{e}{x}}{\cassign{x}{e}_i}{P}}
+  {\spec{J}{P\subst{e}{x}}{\cassign{x}{e}_i}{P}}
 \and
-\inferrule[fence]{ }{\mspec{J}{m}{\femp}{\cfence_i}{\fbar{i}}}
+\inferrule[fence]{ }{\spec{J}{\femp}{\cfence_i}{\fbar{i}}}
 \and
 \inferrule[lock]{ }
-  {\mspec{J}{m}{\femp}{\clock_i}{(\flock{i} \fsep J) \fseq \fbar{i}}}
+  {\spec{J}{\femp}{\clock_i}{(\flock{i} \fsep J) \fseq \fbar{i}}}
 \and
 \inferrule[unlock]{A \fseq \fbar{i} \sentails J \fsep B}
-  {\mspec{J}{\modedj}{\flock{i} \fsep A}{\cunlock_i}{B}}
+  {\spec{J}{\flock{i} \fsep A}{\cunlock_i}{B}}
 \and
-\inferrule[load]{x \notin \fv{J,e,i,e',P}}
-  {\mspec{J}{m}{e \fwrite{i} e' \fsseq P}{\cload{x}{e}_i}
-         {(e \fwrite{i} e' \fsseq P) \conj x = e'}}
+\inferrule[load]{x \notin \fv{J,e,i,e'}}
+  {\spec{J}{e \fwrite{i} e'}{\cload{x}{e}_i}{e \fwrite{i} e' \conj x = e'}}
+\and
+\inferrule[load-any]{x \notin \fv{J,e,e'}}
+  {\spec{J}{e \fcell e'}{\cload{x}{e}_i}{e \fcell e' \conj x = e'}}
 \and
 \inferrule[store]{ }
-  {\mspec{J}{m}{e \fwrite{i} e'' \fsseq P}{\cstore{e}{e'}_i}
+  {\spec{J}{e \fwrite{i} e'' \fsseq P}{\cstore{e}{e'}_i}
          {(e \fwrite{i} e'' \fsseq P) \fseq e \fwrite{i} e'}}
 \and
-\inferrule[load-any]{x \notin \fv{J,e,e',P}}
-  {\mspec{J}{m}{e \fcell e' \fsseq P}{\cload{x}{e}_i}
-         {(e \fcell e' \fsseq P) \conj x = e'}}
-\and
 \inferrule[store-any]{ }
-  {\mspec{J}{m}{e \fcell e'' \fsseq P}{\cstore{e}{e'}_i}
+  {\spec{J}{e \fcell e'' \fsseq P}{\cstore{e}{e'}_i}
          {(e \fcell e'' \fsseq P) \fseq e \fwrite{i} e'}}
 \and
 \inferrule[frame-sp]
-  {\mspec{J}{m}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil}
-  {\mspec{J}{m}{R \fsep P}{c}{R \fsep Q}}
+  {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil}
+  {\spec{J}{R \fsep P}{c}{R \fsep Q}}
+\and
+\inferrule[frame-stm]
+  {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil}
+  {\spec{J}{R \fsseq P}{c}{R \fsseq Q}}
+\and
+\inferrule[frame-stm-r]
+  {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil \\
+   c \text{ contains no store}}
+  {\spec{J}{P \fsseq R}{c}{Q \fsseq R}}
 \and
 \inferrule[frame-tm]
-  {\mspec{J}{\modeov}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil}
-  {\mspec{J}{\modeov}{R \fseq P}{c}{R \fseq Q}}
-\and
-\inferrule[weaken]{\mspec{J}{\modeov}{P}{c}{Q}}{\mspec{J}{\modedj}{P}{c}{Q}}
+  {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil \\
+   c \text{ contains no } \cunlock}
+  {\spec{J}{R \fseq P}{c}{R \fseq Q}}
 \and
 \inferrule[cons]
-  {P \sentails P' \\ \mspec{J}{m}{P'}{c}{Q'} \\ Q' \sentails Q}
-  {\mspec{J}{m}{P}{c}{Q}}
+  {P \sentails P' \\ \spec{J}{P'}{c}{Q'} \\ Q' \sentails Q}
+  {\spec{J}{P}{c}{Q}}
 \and
 \inferrule[seq]
-  {\mspec{J}{m}{P}{c}{R} \\ \mspec{J}{m}{R}{c'}{Q}}
-  {\mspec{J}{m}{P}{\cseq{c}{c'}}{Q}}
+  {\spec{J}{P}{c}{R} \\ \spec{J}{R}{c'}{Q}}
+  {\spec{J}{P}{\cseq{c}{c'}}{Q}}
 \and
 \inferrule[choice]
-  {\mspec{J}{m}{P}{c}{Q} \\ \mspec{J}{m}{P}{c'}{Q}}
-  {\mspec{J}{m}{P}{\cchoice{c}{c'}}{Q}}
+  {\spec{J}{P}{c}{Q} \\ \spec{J}{P}{c'}{Q}}
+  {\spec{J}{P}{\cchoice{c}{c'}}{Q}}
 \and
-\inferrule[loop]{\mspec{J}{m}{P}{c}{P}}{\mspec{J}{m}{P}{\cloop{c}}{P}}
+\inferrule[loop]{\spec{J}{P}{c}{P}}{\spec{J}{P}{\cloop{c}}{P}}
 \and
 \inferrule[disj]
-  {\mspec{J}{m}{P}{c}{Q} \\ \mspec{J}{m}{P'}{c}{Q}}
-  {\mspec{J}{m}{P \disj P'}{c}{Q}}
+  {\spec{J}{P}{c}{Q} \\ \spec{J}{P'}{c}{Q}}
+  {\spec{J}{P \disj P'}{c}{Q}}
 \and
 \inferrule[ex]
-  {\mspec{J}{m}{P}{c}{Q} \\ x \notin \fv{J,c,Q}}
-  {\mspec{J}{m}{\exists x \st P}{c}{Q}}
+  {\spec{J}{P}{c}{Q} \\ x \notin \fv{J,c,Q}}
+  {\spec{J}{\exists x \st P}{c}{Q}}
 \and
 \inferrule[conc]
-  {\mspec{J}{m}{P_k}{c_k}{Q_k} \\
+  {\spec{J}{P_k}{c_k}{Q_k} \\
    \mod{c_{1-k}} \cap \fv{J,P_k,c_k,Q_k} = \nil \quad (k = 0,1)}
-  {\mspec{J}{m}{P_0 \fsep P_1}{\cpar{c_0}{c_1}}{Q_0 \fsep Q_1}}
+  {\spec{J}{P_0 \fsep P_1}{\cpar{c_0}{c_1}}{Q_0 \fsep Q_1}}
 \end{mathpar}
-\caption{The 21 rules of the repaired calculus (\rocq{owned_derivation}).
-In \rn{lock} and \rn{unlock} the processor is a constant.}
+\caption{The 22 rules of the repaired calculus (\rocq{owned_derivation}).
+In \rn{lock} and \rn{unlock} the processor is a constant. The conditions
+on stores and on $\cunlock$ apply to every primitive command inside $c$.}
 \label{fig:full}
 \end{figure}
 
@@ -321,7 +359,9 @@ In \rn{lock} and \rn{unlock} the processor is a constant.}
 Most of the dissertation's derived rules are conveniences built from the
 primitive ones. Figure~\ref{fig:derived} states them as they are derived in the
 repaired calculus, and Table~\ref{tab:derived} records how each differs
-from its original display. \rn{load-p} and \rn{store-p} are the load and
+from its original display. The figure begins with the original \rn{load}
+axiom, which is now derived from the small one by \rn{frame-stm-r}; the
+same holds with a cell in place of the write. \rn{load-p} and \rn{store-p} are the load and
 store axioms for the all-processor points-to $e \fpointsto e'$, so that a
 thread can use a cell without naming the processor that wrote it. The
 \rn{-g} rules run forwards from an arbitrary precondition $P$ and append
@@ -333,6 +373,10 @@ a body run between acquiring and releasing the lock.
 \begin{figure}[!ht]
 \small
 \begin{mathpar}
+\inferrule[load {\normalfont (original)}]{x \notin \fv{J,e,i,e',P}}
+  {\spec{J}{e \fwrite{i} e' \fsseq P}{\cload{x}{e}_i}
+        {(e \fwrite{i} e' \fsseq P) \conj x = e'}}
+\and
 \inferrule[load-p]{x \notin \fv{J,e,e',P}}
   {\spec{J}{e \fpointsto e' \fsseq P}{\cload{x}{e}_i}
         {(e \fpointsto e' \fsseq P) \conj x = e'}}

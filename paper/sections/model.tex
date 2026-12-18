@@ -22,24 +22,18 @@ of the machine has drained.
 The rest of the machine is described by a \emph{pool} $\mu_J$, holding the
 invariant's cells while the lock is free, and an external \emph{frame}
 $\nu_F$, standing for other threads and for any history that a frame rule
-has set aside. An environment for $\nu$ in mode $m$ is a pool, a frame and
-a machine memory $\mu_0$ with
+has set aside. An environment for $\nu$ is a pool, a frame and a machine
+memory $\mu_0$ with
 \[
   \mu_0 \in \mu_J \ssep (\nu_F \mhash \nu)
 \]
-such that either the lock is free in $\mu_0$ and
-$(s,\mu_J,\setprocessors) \sentails J$, or the lock is held and $\mu_J$ is
-empty. In the held case the token may be in $\nu$, in $\nu_F$ when another
-thread holds the lock, or split between them. The mode restricts the frame:
-\begin{itemize}[nosep]
-  \item in \emph{overlap mode}, $\modeov$, any compatible frame is allowed,
-        including one that mentions addresses of $\nu$;
-  \item in \emph{disjoint mode}, $\modedj$, the frame and $\nu$ share no
-        address.
-\end{itemize}
+such that the frame and $\nu$ share no address, and either the lock is free
+in $\mu_0$ and $(s,\mu_J,\setprocessors) \sentails J$, or the lock is held
+and $\mu_J$ is empty. In the held case the token may be in $\nu$, in
+$\nu_F$ when another thread holds the lock, or split between them.
 
 \paragraph{Safety.}
-$\safe{n+1}{c,s,\nu,J,Q}$ holds in mode $m$ when, for every future
+$\safe{n+1}{c,s,\nu,J,Q}$ holds when, for every future
 $\nu_1 \modrefines \nu$:
 \begin{enumerate}[nosep]
   \item if $c$ is $\cskip$ then $s,\nu_1 \sentails Q$; and
@@ -54,10 +48,9 @@ The bookkeeping conditions say that the pool changes only at $\clock$ and
 $\cunlock$; that $\cunlock_i$ requires the whole token in $\nu_1$; that the
 addresses of $\mu'_J$ and $\nu'$ lie within those of $\mu_J$ and $\nu_1$;
 and that $\nu'$ gains no completeness mark beyond the one the step earns.
-A specification is valid in mode $m$, written $\mtruespec{J}{m}{P}{c}{Q}$,
-when $s,\nu \sentails P$ implies safety at every $n$. Overlap-mode validity
-implies disjoint-mode validity. Appendix~\ref{app:safety} gives these
-definitions in full.
+A specification is valid, written $\truespec{J}{P}{c}{Q}$, when
+$s,\nu \sentails P$ implies safety at every $n$.
+Appendix~\ref{app:safety} gives these definitions in full.
 
 Four features distinguish this from the original predicate.
 \begin{itemize}[nosep]
@@ -73,10 +66,14 @@ Four features distinguish this from the original predicate.
         under futures of the local resource by its outermost quantifier.
   \item \emph{The mark budget.} Without it, a proof could choose a
         successor that claims another processor's barrier.
-  \item \emph{The modes.} \rn{unlock} is valid only in disjoint mode: the
-        released cells become the pool, and a frame holding a stale copy of
-        one would collide with it. That is Proposition~\ref{prop:trilemma}
-        seen from the semantics.
+  \item \emph{The frame is disjoint.} A temporal frame rule sets aside
+        history at the thread's own addresses, so its soundness needs
+        safety against frames that overlap $\nu$. For a command that never
+        releases the lock, safety against disjoint frames already implies
+        that (Section~\ref{sec:results}). A release is different: the
+        released cells become the pool, and a frame holding a stale copy
+        of one would collide with it. That is
+        Proposition~\ref{prop:trilemma} seen from the semantics.
 \end{itemize}
 
 \paragraph{Three lemmas carry the proofs.}

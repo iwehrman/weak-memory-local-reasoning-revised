@@ -40,9 +40,9 @@ semantics that also covers persistent memory.
 
 \paragraph{Where this report stands.}
 Against that background, what the repaired logic offers is narrow and, as
-far as I know, still distinctive: sequential and spatial separating
-conjunctions over the whole history of a thread's writes, each with a frame
-rule, and a soundness proof checked end to end against an operational TSO
+far as I know, still distinctive: spatial, temporal and strong temporal
+separating conjunctions over the whole history of a thread's writes, each
+with a frame rule, and a soundness proof checked end to end against an operational TSO
 machine. Section~\ref{sec:trilemma}'s conflict between temporal framing,
 units and ownership transfer does not depend on TSO and may be of use to
 anyone designing a logic with a sequential conjunction. What it lacks is

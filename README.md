@@ -21,11 +21,15 @@ dissertation but has forgotten the details.
   derive false specifications, for example that `skip` changes the
   contents of a memory cell. Several supporting claims are also false,
   each with a checked counterexample.
-- **A repaired calculus is sound.** It has 21 rules. It keeps the
-  assertion language, `emp` as a unit, the temporal frame rule (for
-  commands that do not release the lock) and the original load and store
-  axioms. It replaces the invariant rule with lock and unlock rules that
-  transfer ownership of the invariant.
+- **A repaired calculus is sound.** It has 22 rules. It keeps the
+  assertion language, `emp` as a unit, and the temporal frame rule (for
+  commands that do not release the lock). It replaces the invariant rule
+  with lock and unlock rules that transfer ownership of the invariant.
+- **Strong temporal conjunction is repaired.** The dissertation defined it
+  as the conjunction of a spatial and a temporal division of memory, which
+  need not agree. Read as one division that is both, it has a frame rule
+  for every command, a second frame rule for commands that do not store,
+  and the algebra the dissertation claimed for it.
 - **Adequacy.** A derivable specification guarantees that no execution of
   the machine aborts, and that the postcondition holds on termination.
 - **Unlocked access.** The dissertation's "daring" rules for touching
@@ -34,7 +38,7 @@ dissertation but has forgotten the details.
   replacement. It proves the dissertation's opening example, a fenced
   simplification of Dekker's algorithm: no execution ends with both
   threads having read 0, and without the fences one does.
-- **A proof system for assertions.** 47 rules, proved sound. Completeness
+- **A proof system for assertions.** 52 rules, proved sound. Completeness
   is not claimed.
 - **Worked examples**, all derived in the calculus: a store followed by a
   fence, reading one's own buffered write, a shared container, the
@@ -56,7 +60,7 @@ make check
 
 `make` compiles everything listed in `_CoqProject`. `make check` also runs
 the independent kernel checker over [`theories/Audit.v`](theories/Audit.v),
-which prints the assumptions of 1,483 theorems. Every one is reported as
+which prints the assumptions of 1,618 theorems. Every one is reported as
 closed under the global context: there are no axioms and no admitted
 proofs.
 
@@ -71,7 +75,7 @@ tectonic paper/weak-memory-local-reasoning-revised.tex
 | Path | Contents |
 | --- | --- |
 | [`paper/`](paper) | The report, in LaTeX, with a built PDF. |
-| [`theories/`](theories) | The Rocq development: 218 files, about 34,000 lines. |
+| [`theories/`](theories) | The Rocq development: 230 files, about 36,000 lines. |
 | [`notes/`](notes) | Design notes. [`current-calculus.md`](notes/current-calculus.md) compares the repaired lock calculus with the dissertation rule by rule (it predates the second calculus for unlocked access, which is described in Section 9 of the report), and [`paper-theorem-index.md`](notes/paper-theorem-index.md) maps the report's claims to theorems. |
 | [`review/`](review) | The working record: checkpoint reports, review requests and responses, kept as written. |
 | [`scripts/`](scripts) | Bounded searches that were used to look for counterexamples before attempting general proofs. |
@@ -100,8 +104,6 @@ logic. Not covered:
 
 - mixing locked and unlocked access to shared state in one program: the
   two calculi are separate;
-- the strong temporal frame rule, which is unsound as stated and is
-  omitted;
 - allocation, recursive predicates, permissions and the other extensions
   of Chapter 5;
 - a soundness proof for the sequential logic of Chapter 3.

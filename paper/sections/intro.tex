@@ -77,16 +77,20 @@ proofs are checked by the Rocq kernel and use no axioms.
 The machine, the assertion language and its interpretation of atoms, the
 unit laws for $\femp$, overlapping temporal history, the temporal and
 spatial frame rules, the concurrency rule, and the original load and store
-axioms are all retained. So is most of the dissertation's assertion
-algebra. The exceptions involve its third conjunction, the strong temporal
-conjunction $P \fsseq Q$, which asks for a spatial and a temporal division
-of memory that need not agree. The laws that rebracket or exchange through
-it fail, and with them its frame rule. The exchange laws between spatial
-and temporal conjunction also fail or are vacuous
-(Appendix~\ref{app:statements}).
+axioms are all retained. So is nearly all of the dissertation's assertion
+algebra, once
+its third conjunction is read as intended. The strong temporal conjunction
+$P \fsseq Q$ was defined to ask for a spatial and a temporal division of
+memory, and the two need not agree. Asking for one division that is both,
+which is the dissertation's own operation on memories, makes its frame rule
+sound for every command and its laws true
+(Appendix~\ref{app:statements}). A second frame rule for it, which the
+dissertation had abandoned, is sound for commands that do not store, and it
+reduces the load axiom to a statement about one write
+(Section~\ref{sec:calculus}).
 
 \paragraph{Assertions have a proof system.}
-A calculus of 47 rules for entailment between assertions is proved sound
+A calculus of 52 rules for entailment between assertions is proved sound
 (Section~\ref{sec:assertion-rules}). Its completeness was not a goal, but it
 is enough: the larger derivations below use no semantic entailment at all.
 

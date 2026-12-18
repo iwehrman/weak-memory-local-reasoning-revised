@@ -9,7 +9,7 @@ statement can be inspected. All of them are stated against a transcription of th
 \subsection{Errors that can be fixed in place}
 \label{sec:local-errors}
 
-Table~\ref{tab:local} lists six original claims that are false as stated.
+Table~\ref{tab:local} lists seven original claims that are false as stated.
 None is deep: each is fixed by correcting the one definition or side
 condition involved, and the rest of the design is unaffected.
 
@@ -40,6 +40,10 @@ Assertions are closed under flushing (Prop.~9)
   & $\bexpf \fseqri \fbar{1}$ holds vacuously while processor $1$ has a
     pending write, and fails once the write flushes.
   & Implications quantify over all futures of the current memory. \\[2pt]
+$(P \fsep Q) \conj (P \fseq Q)$ expresses strong temporal separation
+  & The two conjuncts may divide memory differently, and then no one
+    division is both spatial and temporal (Section~\ref{sec:changes}).
+  & One division serves both. \\[2pt]
 Conjecture~1: after a step, a spatiotemporal split of a spatially
 split memory is spatial, if its first part is a flushed descendant of the
 original first part
@@ -53,7 +57,7 @@ original first part
 \bottomrule
 \end{tabularx}
 \caption{Original claims that fail, each with a checked counterexample.
-Appendix~\ref{app:definitions} states the three repaired definitions.}
+Appendix~\ref{app:definitions} states the four repaired definitions.}
 \label{tab:local}
 \end{table}
 
@@ -137,18 +141,7 @@ buffered, the precondition holds. The postcondition places a barrier for
 processor $2$ after its pending write, which that memory does not satisfy.
 (\rocq{original_points_foreign_barrier_unsound}.)
 
-\paragraph{The strong temporal frame rule does not escape.}
-One might hope that \rn{frame-stm} is safe, since its frame is also
-spatially separate. It is not, because $R \fsseq P$ abbreviates
-$(R \fsep P) \conj (R \fseq P)$ and the two conjuncts may be witnessed by
-different splits. Take $R = \femp \disj x \fpointsto 5$. In the state above,
-the spatial conjunct of $R \fsseq (x \fpointsto 7 \fsep \flock{1})$ holds
-with $R$ empty, and the temporal conjunct holds with $R$ the stale cell.
-Applying \rn{frame-stm} to step~2 yields a postcondition that the unchanged
-state cannot satisfy. (\rocq{original_strong_frame_counterexample}; this
-derivation uses \rn{inv} and \rn{frame-stm} but not \rn{frame-tm}.)
-
-All three conclusions are also invalid for the original safety predicate,
+Both conclusions are also invalid for the original safety predicate,
 but that is the lesser point. They are false under the
 dissertation's informal reading of a specification, and under any semantics
 for which a true specification describes what the program does.

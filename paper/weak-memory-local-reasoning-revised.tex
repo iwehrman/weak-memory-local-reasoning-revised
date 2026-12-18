@@ -40,8 +40,10 @@ invariant, and the temporal frame rule keeps an invented earlier value as a
 claim about the present. However, a repaired calculus is sound and adequate
 for the machine. It transfers ownership only when the lock is acquired or
 released, and frames temporally only across commands that do not release
-the lock, which still covers the read. It keeps the assertion language,
-the unit law for $\femp$ and the original load and store axioms. The report
+the lock, which still covers the read. It keeps the assertion language
+and the unit law for $\femp$. The dissertation's third conjunction, read
+as one division of memory in place of two, recovers its frame rule and its
+algebra. The report
 also gives a sound proof system for assertions, worked examples, and a
 separate calculus for access without the lock that proves the
 dissertation's opening example, a fenced simplification of Dekker's
@@ -77,6 +79,11 @@ E.~Cohen and B.~Schirmer.
 \newblock From total store order to sequential consistency: a practical
   reduction theorem.
 \newblock In \emph{ITP}, 2010.
+\bibitem{hoare11}
+C.~A.~R. Hoare, A.~Hussain, B.~M\"oller, P.~W. O'Hearn, R.~L. Petersen and
+G.~Struth.
+\newblock On locality and the exchange law for concurrent processes.
+\newblock In \emph{CONCUR}, 2011.
 \bibitem{jacobs14}
 B.~Jacobs.
 \newblock Verifying TSO programs.

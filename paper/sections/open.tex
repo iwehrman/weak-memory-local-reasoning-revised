@@ -14,11 +14,12 @@ has the dissertation's second daring store rule, which restores $J$ only
 once the write has flushed and which the dissertation itself thought
 unsound.
 
-\paragraph{A strong temporal connective.}
-The frame property holds for a single split that is both spatial and
-temporal. Making that a connective of the assertion language, in place of
-the conjunction of two, would restore \rn{frame-stm}. Whether its other
-laws would then hold is not known.
+\paragraph{A use for order.}
+The strong temporal conjunction records the order of a processor's writes
+to different cells, and the lock calculus has no program that depends on
+it (Section~\ref{sec:order}). Programs without locks do depend on it,
+since another processor sees the writes arrive in that order. The judgment
+of Section~\ref{sec:daring} does not yet use the conjunction.
 
 \paragraph{The rest.}
 The completeness of the proof system for assertions has not been studied,

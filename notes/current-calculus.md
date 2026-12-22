@@ -1,4 +1,15 @@
-# Current calculus: soundness and differences from the dissertation
+# Historical calculus with modes: soundness and differences from the dissertation
+
+> **Historical snapshot.** This comparison predates the removal of the mode
+> index in `4f9434b` and the frame-rule change in `607bcbf`. The current
+> [lock calculus](../theories/OwnedCalculus.v) uses `owned_derivation active J P c Q`.
+> [Public validity](../theories/OwnedSafety.v) uses disjoint external frames.
+> [Temporal framing](../theories/TemporalFrameApart.v) requires the usual variable
+> condition and either an unlock-free command or a frame apart from the invariant.
+> Strong temporal conjunction uses [one shared split](../theories/PersistentAssertions.v).
+> The [buffered calculus](../theories/BufferedPoolCalculus.v) is a separate
+> judgment for commands without lock operations. “Current” below refers to
+> the earlier checkpoint.
 
 The repaired Chapter 4 calculus is now sound by induction on derivations,
 with operational adequacy for the dissertation's concurrent machine.

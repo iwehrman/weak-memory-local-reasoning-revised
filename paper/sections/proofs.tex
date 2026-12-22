@@ -120,7 +120,7 @@ postcondition, and the specification is invalid
 
 In this example the order appears in the specification of the resulting
 buffer. The lock calculus can also use the order among cells that a thread
-owns to determine what a load returns. Section~\ref{sec:unfenced} goes
+owns to determine what a load returns (\rocq{ordered_load_derived}). Section~\ref{sec:unfenced} goes
 further: there a reader relies on the order while the cells remain in a
 shared invariant, and it takes no lock.
 

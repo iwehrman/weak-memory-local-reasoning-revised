@@ -66,7 +66,7 @@ make check
 
 `make` compiles everything listed in `_CoqProject`. `make check` also runs
 the independent kernel checker over [`theories/Audit.v`](theories/Audit.v),
-which prints the assumptions of 1,646 theorems. Every one is reported as
+which prints the assumptions of 1,679 theorems. Every one is reported as
 closed under the global context: there are no axioms and no admitted
 proofs.
 
@@ -81,7 +81,7 @@ tectonic paper/weak-memory-local-reasoning-revised.tex
 | Path | Contents |
 | --- | --- |
 | [`paper/`](paper) | The report, in LaTeX, with a built PDF. |
-| [`theories/`](theories) | The Rocq development: 235 files, about 37,000 lines. |
+| [`theories/`](theories) | The Rocq development: 240 files, about 37,000 lines. |
 | [`notes/`](notes) | Design notes. [`current-calculus.md`](notes/current-calculus.md) compares the repaired lock calculus with the dissertation rule by rule (it predates the second calculus for unlocked access, which is described in Section 9 of the report), and [`paper-theorem-index.md`](notes/paper-theorem-index.md) maps the report's claims to theorems. |
 | [`review/`](review) | The working record: checkpoint reports, review requests and responses, kept as written. |
 | [`scripts/`](scripts) | Bounded searches that were used to look for counterexamples before attempting general proofs. |

@@ -665,7 +665,7 @@ so the invariant can be restored in its fourth stage. With $\fsep$ in place
 of $\fsseq$, the third stage would also admit a memory with $f = 1$ and
 $d = 0$ in the heap. From that memory the load returns $1$, and no division
 of the result both restores $J$ and gives the reader $q$, so the premise of
-\rn{atomic} fails. The fact $r_1 = 1$ is carried across
+\rn{atomic} fails (\rocq{mp_spatial_load_refuted}). The fact $r_1 = 1$ is carried across
 the second load by the spatial frame rule. The premises are proved by the
 same checked computation as for Dekker, here over seven shapes of the
 invariant.

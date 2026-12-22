@@ -15,6 +15,7 @@ appear in `theories/Audit.v`.
 | Conjecture 1 is false | `original_conjecture1_false` |
 | `unlock` fails for an arbitrary invariant | `original_arbitrary_invariant_unlock_invalid` |
 | `inv` alone takes a true specification to a false one | `original_inv_alone_counterexample` |
+| Overlap confined to cells never given away is harmless | `overlap_and_transfer_coexist` |
 
 ## What changed, the model, the calculus
 
@@ -41,6 +42,8 @@ appear in `theories/Audit.v`.
 | `frame-tm` without `unlock`, and with a frame apart from the invariant | `owned_valid_temporal_frame_unlock_free`, `temporal_frame_apart` |
 | Distinct constant addresses need no guard | `address_guard_apart_valid` |
 | History carried across any command | `owned_derive_history_across` |
+| The variable condition is needed when framing a command proved from `emp` | `frame_variable_condition_needed` |
+| The critical-section example releases the lock, and runs | `critical_read_releases`, `critical_read_history_runs` |
 | Without the fragment, `lock` derives a false specification | `owned_soundness_without_fragment_refuted` |
 | Repaired buffer overriding (a definition) | `ordered_overrides` |
 | Repaired temporal compatibility (a definition) | `stable_compatible` |
@@ -67,6 +70,7 @@ appear in `theories/Audit.v`.
 | The retrying container | `owned_retrying_container_derived` |
 | Order kept across a release, then a store | `ordered_release_then_store`, `ordered_release_inhabited`, `ordered_release_store_trace` |
 | The same store from a spatial precondition is invalid | `spatial_input_store_invalid` |
+| A load determined by order, and the spatial version is invalid | `ordered_load_derived`, `spatial_load_invalid` |
 | Message passing: the three specifications | `mp_sender_derived`, `mp_receiver_derived`, `mp_parallel_derived` |
 | Message passing ends with `d ↦ x + 1` | `message_passing_points_to` |
 | Named-lock rules | `named_lock_acquire_family`, `named_lock_release_family` |
@@ -82,3 +86,4 @@ appear in `theories/Audit.v`.
 | Two threads can each start with their own barrier | `buffered_barrier_parallel_initial_adequacy` |
 | The six atomic premises of the Dekker proof | `buffered_dekker_store0_premise` and its companions |
 | Message passing without fences: the two threads | `mp_writer_derived`, `mp_reader_derived` |
+| The same proof with `*` fails and with `◁` succeeds | `mp_spatial_load_refuted`, `mp_temporal_derived` |

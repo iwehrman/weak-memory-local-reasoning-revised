@@ -65,7 +65,7 @@ includes an old copy of the invariant's own cell. That is the only danger.
 The memory given away by a release satisfies $J$, so a frame apart from $J$
 cannot hold a stale copy of it. Such a frame may still overlap $P$, and a
 thread can keep the history of its private cells across a whole critical
-section.
+section (\rocq{critical_read_history_derived} is an example).
 
 Being apart is a semantic condition, like the entailments in \rn{cons}. The
 address lists of Section~\ref{sec:assertion-rules} discharge it: it is enough

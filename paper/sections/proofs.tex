@@ -135,20 +135,21 @@ stores $9$ to $x$, a write $N$:
         {\cseq{\cunlock_1}{\cstore{x}{9}_2}}
         {Y \fsseq (X \fseq N)} .
 \]
-\rn{frame-stm} carries $Y$ across the release, which \rn{frame-tm} may not
-do, and the store then takes $Y \fsseq X$ to $Y \fsseq (X \fseq N)$. The
+\rn{frame-stm} carries $Y$ across the release and keeps it at other addresses
+than $X$, as the store requires, and the store then takes $Y \fsseq X$ to $Y \fsseq (X \fseq N)$. The
 postcondition says that buffer $2$ holds $Y$, $X$, $N$ in that order, as
 far as they are still pending. The order is needed: from the spatial
 precondition $Y \fsep X$ the store has no derivation with this
 postcondition, and the specification is invalid
 (\rocq{spatial_input_store_underivable}).
 
-That is all the order is used for. It appears in the specification of the
-resulting buffer. No rule of this calculus lets a program observe the
-order of writes to different cells through a register, a fault or a
-branch. Another processor could observe it only by reading cells it does
-not own, which this calculus forbids and the judgment of
-Section~\ref{sec:daring} allows in part.
+In this calculus the order appears only in the specification of the
+resulting buffer. No rule lets a program observe the order of writes to
+different cells through a register, a fault or a branch, because another
+processor could observe it only by reading cells it does not own. The
+judgment of Section~\ref{sec:daring} allows such reads, and
+Section~\ref{sec:unfenced} proves a program whose result depends on the
+order.
 
 \subsection{The dissertation's example}
 \label{sec:own-example-repaired}

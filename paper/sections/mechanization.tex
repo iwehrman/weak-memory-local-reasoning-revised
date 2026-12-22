@@ -1,9 +1,9 @@
 \section{The mechanization}
 \label{sec:mechanization}
 
-The development is about 36,000 lines of Rocq in 230 files, using only the
+The development is about 37,000 lines of Rocq in 235 files, using only the
 standard library. It declares no axioms and admits no proofs. An audit file
-prints the assumptions of 1,618 named results, and the build checks the
+prints the assumptions of 1,646 named results, and the build checks the
 compiled proof objects independently. The proofs need neither
 extensionality nor choice nor a finite set of processors. The
 development also keeps, as a record, the repairs that were tried and set
@@ -12,13 +12,16 @@ aside.
 The transcription of the original definitions is kept separate from every
 repair, so that every claim in Section~\ref{sec:wrong} is a
 theorem about the dissertation's own definitions. The report names only the principal definitions and theorems, at commit
-\texttt{4f9434b} of the development. The file
+\texttt{607bcbf} of the development. The file
 \texttt{paper/theorem-names.md} there lists the theorems behind its other
 claims.
 
 The work was done with AI assistance, in a loop that turned out to matter.
-Two models, Claude Fable and ChatGPT Astra, took part: one developed the
+Claude Fable and ChatGPT Astra did most of it: one developed the
 proofs and the other reviewed them independently and proposed the design.
+A last pass by Claude Opus 5.6 relaxed the temporal frame rule, removed a
+restriction on the invariants of Section~\ref{sec:daring}, and added the
+unfenced message-passing proof.
 Each rule or lemma was stated before it was proved, and where a bounded
 search was cheap it was run first. Twice the search or the proof attempt
 refuted a confident argument on paper: a frame lemma that let the frame

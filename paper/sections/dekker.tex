@@ -38,11 +38,9 @@ A second judgment, $\bspec{J}{P}{c}{Q}$, is defined for commands that
 contain neither $\clock$ nor $\cunlock$. It differs from the first in
 three ways.
 \begin{itemize}[nosep]
-  \item The invariant's resource may hold buffered writes. The invariant
-    fragment of Section~\ref{sec:calculus} gains one form, a cell followed
-    by a write to it, $e \fcell u \fseq e \fwrite{i} v$, and is otherwise
-    unchanged. An unlocked store may leave its write in the invariant, as
-    the proof below does. The dissertation noted
+  \item The invariant may be any assertion, and its resource may hold
+    buffered writes. An unlocked store may leave its write in the
+    invariant, as the proofs below do. The dissertation noted
     that \rn{daring-store} requires this, and preferred invariants that
     describe the heap alone.
   \item Any primitive step may move cells between the invariant and the
@@ -71,24 +69,65 @@ are closed under flushing.
 
 With \rn{atomic} the judgment has sixteen rules: the structural rules, the
 spatial frame rule, the concurrency rule, and axioms for cells the thread
-owns outright. For invariants in the extended fragment it is sound and
-adequate for the machine
-(\rocq{buffered_calculus_sound}, \rocq{buffered_derivation_adequacy}), with
-no assumption on the number of processors.
+owns outright. It is sound and adequate for the machine
+(\rocq{buffered_calculus_sound}, \rocq{buffered_derivation_adequacy}), for
+every invariant and with no assumption on the number of processors. The
+fragment of Section~\ref{sec:calculus} is needed there because \rn{lock}
+hands the invariant to a thread that lacks some of its completeness marks.
+Here the invariant always keeps all of them.
 
-\paragraph{The result.}
+\subsection{Dekker's algorithm with fences}
 The program above is derivable with a postcondition that excludes
 $r_1 = r_2 = 0$ (\rocq{buffered_dekker_derived};
 Appendix~\ref{app:dekker} gives the invariant). Erasing the proof's token
-cells, as for message passing, gives a theorem about the machine alone
+cells, as in Section~\ref{sec:own-example-repaired}, gives a theorem about the machine alone
 (\rocq{dekker_fenced_all_runs}): from the heap $f_1 = f_2 = 0$ with empty
 buffers and the lock free, no execution aborts and no terminating execution ends with
 $r_1 = 0$ and $r_2 = 0$. Without the fences such an execution exists
-(\rocq{dekker_unfenced_zero_zero}).
+(\rocq{dekker_unfenced_zero_zero}). This is the dissertation's simplified
+program, without the retry loop of the full algorithm.
 
-\paragraph{Limits.}
-This is the dissertation's simplified program, without the retry loop of
-the full algorithm. The two
+\subsection{Message passing without fences}
+\label{sec:unfenced}
+A second program needs no fence. The writer stores a value and then raises
+a flag; the reader loads the flag and then the value:
+\[
+  \cseq{\cstore{d}{1}_1}{\cstore{f}{1}_1}
+  \;\oppar\;
+  \cseq{\cload{r_1}{f}_2}{\cload{r_2}{d}_2}
+\]
+From $d = f = 0$, a reader that finds $r_1 = 1$ should also find $r_2 = 1$.
+On this machine it does, because the two writes leave the writer's buffer
+in the order they entered it. The proof has to say so. Write $H(l)$ for
+$l \fcell 0 \fseq l \fwrite{1} 1$, a cell that held $0$ and has since been
+set to $1$, perhaps still in the buffer. After both stores the invariant
+holds
+\[
+  H(d) \fsseq H(f) .
+\]
+In every model of this assertion, if the heap has $f = 1$ then it has
+$d = 1$ (\rocq{order_observed}). A mark in the later part, which the flushed
+write to $f$ supplies, requires the writer's buffer to be empty in the
+earlier part. The spatial conjunction $H(d) \fsep H(f)$ says less: it has a
+model with $f = 1$ and $d = 0$ in the heap (\rocq{spatial_order_lost}).
+
+The rest follows the pattern of Dekker. When the reader finds $f = 1$, it
+exchanges a token and leaves the invariant in a final stage where both
+cells hold $1$. Holding the new token, it can find no other stage, so its
+second load returns $1$ (\rocq{mp_derived}; Appendix~\ref{app:unfenced} gives
+the invariant). Erasing the tokens gives the theorem about the machine
+(\rocq{mp_unfenced_all_runs}): from the heap $d = f = 0$ with empty buffers
+and the lock free, no execution aborts, and every terminating execution
+that ends with $r_1 = 1$ ends with $r_2 = 1$. Some execution does end that
+way (\rocq{mp_unfenced_sees_flag}).
+
+This is what the strong temporal conjunction is good for: it lets an
+invariant tell a second processor in what order the first one's writes
+arrive. Since $d$ and $f$ are different addresses, $\fseq$ would serve here
+as well, by the introduction rule of Section~\ref{sec:assertion-rules}.
+
+\subsection{Limits}
+The two
 judgments are separate: a program cannot yet take the lock in one place and
 use \rn{atomic} in another, and it is not known how to combine them.
 

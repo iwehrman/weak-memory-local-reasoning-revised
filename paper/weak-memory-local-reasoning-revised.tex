@@ -39,15 +39,16 @@ cell with a different value: the proof gives the cell to the lock's
 invariant, and the temporal frame rule keeps an invented earlier value as a
 claim about the present. However, a repaired calculus is sound and adequate
 for the machine. It transfers ownership only when the lock is acquired or
-released, and frames temporally only across commands that do not release
-the lock, which still covers the read. It keeps the assertion language
+released, and a temporal frame may cross a release only if it is at other
+addresses than the invariant, which still covers the read. It keeps the assertion language
 and the unit law for $\femp$. The dissertation's third conjunction, read
 as one division of memory in place of two, recovers its frame rule and its
 algebra. The report
 also gives a sound proof system for assertions, worked examples, and a
-separate calculus for access without the lock that proves the
+separate calculus for access without the lock. That calculus proves the
 dissertation's opening example, a fenced simplification of Dekker's
-algorithm. It is written for a reader who knew the dissertation but has
+algorithm, and message passing with neither a lock nor a fence, where the
+proof depends on the order in which one processor's writes reach memory. It is written for a reader who knew the dissertation but has
 forgotten its details.
 \end{abstract}
 

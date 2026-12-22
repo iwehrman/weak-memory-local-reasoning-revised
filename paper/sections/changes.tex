@@ -23,7 +23,8 @@ pointwise implications
   & \rn{inv} is removed; \rn{lock} hands over $J$ and \rn{unlock} takes it
     back & \kerr \\
 \rn{frame-tm} for every specification
-  & \rn{frame-tm} only for commands that contain no $\cunlock$ & \kerr \\
+  & \rn{frame-tm} when the command contains no $\cunlock$, or the frame is
+    apart from the invariant & \kerr \\
 $P \fsseq Q$ abbreviates $(P \fsep Q) \conj (P \fseq Q)$
   & $P \fsseq Q$ is a connective, with one division of memory for both;
     \rn{frame-stm} is then sound & \kerr \\

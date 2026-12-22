@@ -136,7 +136,9 @@ $\cunlock$ the first implies it, for every $J$ and at every $n$
 (\rocq{owned_safe_disjoint_overlap}). The proof removes the frame's memory
 from an overlapping environment, keeping its blocked processors, runs the
 step against what is left, and puts the memory back. A release is the one
-step whose new pool could collide with what was removed.
+step whose new pool could collide with what was removed. When the frame is
+apart from $J$ it cannot, because the new pool satisfies $J$, and the same
+argument then covers every command.
 
 \FloatBarrier
 \section{Assertion laws, original and repaired}
@@ -317,7 +319,7 @@ Figure~\ref{fig:full} gives the calculus as mechanized.
 \and
 \inferrule[frame-tm]
   {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil \\
-   c \text{ contains no } \cunlock}
+   c \text{ contains no } \cunlock \text{, or } R \text{ is apart from } J}
   {\spec{J}{R \fseq P}{c}{R \fseq Q}}
 \and
 \inferrule[cons]
@@ -349,7 +351,8 @@ Figure~\ref{fig:full} gives the calculus as mechanized.
 \end{mathpar}
 \caption{The 22 rules of the repaired calculus (\rocq{owned_derivation}).
 In \rn{lock} and \rn{unlock} the processor is a constant. The conditions
-on stores and on $\cunlock$ apply to every primitive command inside $c$.}
+on stores and on $\cunlock$ apply to every primitive command inside $c$.
+$R$ is apart from $J$ when, at every stack, their models share no address.}
 \label{fig:full}
 \end{figure}
 
@@ -595,3 +598,48 @@ $r_1 = r_2 = 0$ is excluded.
 
 An unlocked memory satisfying $J$ has one of 24 shapes, and each of the six
 premises is proved by a checked computation over all of them.
+
+\section{The proof of message passing without fences}
+\label{app:unfenced}
+
+The proof uses five token cells. The writer's position is recorded by
+$a$, $b$ and $c$: it holds $a$ at the start, $b$ after the first store and
+$c$ after the second. The reader starts with $p$ and holds $q$ once it has
+seen the flag. As before, a token's name stands for the cell assertion that
+owns it, and $H(l)$ is $l \fcell 0 \fseq l \fwrite{1} 1$. The invariant has
+four stages:
+\begin{align*}
+  J \;=\;\; & (b \fsep c \fsep q \fsep d \fcell 0 \fsep f \fcell 0)
+     && \text{nothing written} \\
+  \disj\; & (a \fsep c \fsep q \fsep H(d) \fsep f \fcell 0)
+     && \text{value written} \\
+  \disj\; & (a \fsep b \fsep q \fsep (H(d) \fsseq H(f)))
+     && \text{flag written} \\
+  \disj\; & (a \fsep b \fsep p \fsep d \fcell 1 \fsep f \fcell 1)
+     && \text{flag seen}
+\end{align*}
+Each step is one use of \rn{atomic}:
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & The thread holds afterwards & Exchange with the invariant \\
+\midrule
+$\cstore{d}{1}_1$ & $b$ & gives $a$, takes $b$; first stage to second \\
+$\cstore{f}{1}_1$ & $c$ & gives $b$, takes $c$; second stage to third \\
+$\cload{r_1}{f}_2$ & $(r_1 = 1 \conj q) \disj (r_1 = 0 \conj p)$ &
+  on reading $1$, gives $p$ and takes $q$; third stage to fourth \\
+$\cload{r_2}{d}_2$, holding $q$ & $r_2 = 1 \conj q$ &
+  none; only the fourth stage is possible \\
+$\cload{r_2}{d}_2$, holding $p$ & $p$ & none \\
+\bottomrule
+\end{tabular}
+\end{center}
+The first load is where the order matters. The reader can find $f = 1$ only
+in the third stage, and there $d$ has already reached the heap, so the
+invariant can be restored in its fourth stage. With $\fsep$ in place of
+$\fsseq$, the third stage would allow $f = 1$ with $d = 0$ in the heap, and
+the fourth could not be reached. The fact $r_1 = 1$ is carried across
+the second load by the spatial frame rule. The premises are proved by the
+same checked computation as for Dekker, here over seven shapes of the
+invariant.

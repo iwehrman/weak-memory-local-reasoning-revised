@@ -14,13 +14,6 @@ has the dissertation's second daring store rule, which restores $J$ only
 once the write has flushed and which the dissertation itself thought
 unsound.
 
-\paragraph{A use for order.}
-The strong temporal conjunction records the order of a processor's writes
-to different cells, and the lock calculus has no program that depends on
-it (Section~\ref{sec:order}). Programs without locks do depend on it,
-since another processor sees the writes arrive in that order. The judgment
-of Section~\ref{sec:daring} does not yet use the conjunction.
-
 \paragraph{The rest.}
 The completeness of the proof system for assertions has not been studied,
 and nothing is automated. Allocation, recursive predicates, permissions

@@ -38,6 +38,9 @@ appear in `theories/Audit.v`.
 | The converse of full exchange fails | `converse_common_exchange_refuted` |
 | Under the abbreviation, full exchange fails | `assertion_full_exchange_refuted` |
 | `frame-tm` over a release can be invalid | `owned_disjoint_temporal_frame_counterexample` |
+| `frame-tm` without `unlock`, and with a frame apart from the invariant | `owned_valid_temporal_frame_unlock_free`, `temporal_frame_apart` |
+| Distinct constant addresses need no guard | `address_guard_apart_valid` |
+| History carried across any command | `owned_derive_history_across` |
 | Without the fragment, `lock` derives a false specification | `owned_soundness_without_fragment_refuted` |
 | Repaired buffer overriding (a definition) | `ordered_overrides` |
 | Repaired temporal compatibility (a definition) | `stable_compatible` |
@@ -78,3 +81,4 @@ appear in `theories/Audit.v`.
 | A thread starting from `emp` may have no mark | `buffered_emp_load_withdrawal_premise_invalid` |
 | Two threads can each start with their own barrier | `buffered_barrier_parallel_initial_adequacy` |
 | The six atomic premises of the Dekker proof | `buffered_dekker_store0_premise` and its companions |
+| Message passing without fences: the two threads | `mp_writer_derived`, `mp_reader_derived` |

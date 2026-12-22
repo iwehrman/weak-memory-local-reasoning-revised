@@ -23,7 +23,8 @@ dissertation but has forgotten the details.
   each with a checked counterexample.
 - **A repaired calculus is sound.** It has 22 rules. It keeps the
   assertion language, `emp` as a unit, and the temporal frame rule (for
-  commands that do not release the lock). It replaces the invariant rule
+  commands that do not release the lock, and for every command when the
+  frame and the invariant are at different addresses). It replaces the invariant rule
   with lock and unlock rules that transfer ownership of the invariant.
 - **Strong temporal conjunction is repaired.** The dissertation defined it
   as the conjunction of a spatial and a temporal division of memory, which
@@ -38,6 +39,10 @@ dissertation but has forgotten the details.
   replacement. It proves the dissertation's opening example, a fenced
   simplification of Dekker's algorithm: no execution ends with both
   threads having read 0, and without the fences one does.
+- **A use for write order.** The same calculus proves message passing with
+  no lock and no fence: a reader that sees the flag sees the data. The
+  strong temporal conjunction states the order in which the writes reach
+  memory, and the spatial conjunction is too weak.
 - **A proof system for assertions.** 52 rules, proved sound. Completeness
   is not claimed.
 - **Worked examples**, all derived in the calculus: a store followed by a
@@ -60,7 +65,7 @@ make check
 
 `make` compiles everything listed in `_CoqProject`. `make check` also runs
 the independent kernel checker over [`theories/Audit.v`](theories/Audit.v),
-which prints the assumptions of 1,618 theorems. Every one is reported as
+which prints the assumptions of 1,646 theorems. Every one is reported as
 closed under the global context: there are no axioms and no admitted
 proofs.
 
@@ -75,7 +80,7 @@ tectonic paper/weak-memory-local-reasoning-revised.tex
 | Path | Contents |
 | --- | --- |
 | [`paper/`](paper) | The report, in LaTeX, with a built PDF. |
-| [`theories/`](theories) | The Rocq development: 230 files, about 36,000 lines. |
+| [`theories/`](theories) | The Rocq development: 235 files, about 37,000 lines. |
 | [`notes/`](notes) | Design notes. [`current-calculus.md`](notes/current-calculus.md) compares the repaired lock calculus with the dissertation rule by rule (it predates the second calculus for unlocked access, which is described in Section 9 of the report), and [`paper-theorem-index.md`](notes/paper-theorem-index.md) maps the report's claims to theorems. |
 | [`review/`](review) | The working record: checkpoint reports, review requests and responses, kept as written. |
 | [`scripts/`](scripts) | Bounded searches that were used to look for counterexamples before attempting general proofs. |
@@ -95,6 +100,8 @@ Some entry points into `theories/`:
 | Unsoundness of the original daring rules | [`DaringCounterexamples.v`](theories/DaringCounterexamples.v) |
 | The lock-free calculus, soundness and adequacy | [`BufferedPoolCandidate.v`](theories/BufferedPoolCandidate.v), [`BufferedPoolCalculus.v`](theories/BufferedPoolCalculus.v) |
 | Fenced Dekker | [`BufferedDekkerDerivation.v`](theories/BufferedDekkerDerivation.v), [`BufferedDekkerAdequacy.v`](theories/BufferedDekkerAdequacy.v) |
+| Unfenced message passing | [`WriteOrder.v`](theories/WriteOrder.v), [`UnfencedMessagePassing.v`](theories/UnfencedMessagePassing.v), [`UnfencedMessagePassingAdequacy.v`](theories/UnfencedMessagePassingAdequacy.v) |
+| The temporal frame rule across a release | [`TemporalFrameApart.v`](theories/TemporalFrameApart.v), [`TemporalFrameAddresses.v`](theories/TemporalFrameAddresses.v) |
 | Named locks and the mailbox | [`NamedLockRules.v`](theories/NamedLockRules.v), [`MailboxDerivation.v`](theories/MailboxDerivation.v), [`MailboxAdequacy.v`](theories/MailboxAdequacy.v) |
 
 ## Scope
@@ -108,7 +115,7 @@ logic. Not covered:
   of Chapter 5;
 - a soundness proof for the sequential logic of Chapter 3.
 
-The soundness theorem assumes that the invariant comes from a restricted
+The soundness theorem for the lock calculus assumes that the invariant comes from a restricted
 fragment and that there are at least two processors. The report explains
 both assumptions and shows that neither can simply be dropped.
 
@@ -117,7 +124,8 @@ both assumptions and shows that neither can simply be dropped.
 The proofs and the report were written with AI assistance, using Claude
 Fable and ChatGPT Astra. One model led the proof development and the other
 reviewed it independently and wrote the report; each checked the other's
-work against the Rocq sources. The `review/` directory is the record of
+work against the Rocq sources. A last pass by Claude Opus 5.6 added the
+results on framing across a release and on unfenced message passing. The `review/` directory is the record of
 that exchange. Every theorem cited in the report is checked by the Rocq
 kernel.
 

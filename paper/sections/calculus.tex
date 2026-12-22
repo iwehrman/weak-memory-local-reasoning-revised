@@ -20,7 +20,7 @@ calculus has 22 rules (Appendix~\ref{app:rules}).
 \and
 \inferrule[frame-tm]
   {\spec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil \\
-   c \text{ contains no } \cunlock}
+   c \text{ contains no } \cunlock \text{, or } R \text{ is apart from } J}
   {\spec{J}{R \fseq P}{c}{R \fseq Q}}
 \and
 \inferrule[frame-stm-r]
@@ -55,12 +55,25 @@ $\mod{c_k} \cap \fv{J} = \nil$ added.}
 \end{figure}
 
 \paragraph{The temporal frame rule.}
-\rn{frame-tm} is the dissertation's rule with one more side condition: the
-command must not contain $\cunlock$, anywhere. The condition is needed.
-Applied to a valid specification of a release, the unrestricted rule can
-yield an invalid one (\rocq{owned_disjoint_temporal_frame_counterexample}).
-With the condition, the rule preserves validity for every specification,
-whether or not it is derivable (Section~\ref{sec:results}).
+\rn{frame-tm} is the dissertation's rule with one more side condition, which
+can be met in two ways. Either the command contains no $\cunlock$, anywhere,
+or $R$ is \emph{apart} from $J$: at every stack, no model of $R$ shares an
+address with a model of $J$. Some condition is needed. Applied to a valid
+specification of a release, the unrestricted rule can yield an invalid one
+(\rocq{owned_disjoint_temporal_frame_counterexample}); the frame there
+includes an old copy of the invariant's own cell. That is the only danger.
+The memory given away by a release satisfies $J$, so a frame apart from $J$
+cannot hold a stale copy of it. Such a frame may still overlap $P$, and a
+thread can keep the history of its private cells across a whole critical
+section.
+
+Under either condition the rule preserves validity for every
+specification, whether or not it is derivable (Section~\ref{sec:results}).
+Being apart is a semantic condition, like the entailments in \rn{cons}. The
+address lists of Section~\ref{sec:assertion-rules} discharge it: it is enough
+that $R$ states that its addresses differ from those of $J$, or that this
+is evident because they are distinct constants
+(\rocq{address_guard_apart}).
 
 \paragraph{The strong temporal frame rules.}
 $R \fsseq P$ places $R$ before $P$ and at other addresses. $R$ therefore

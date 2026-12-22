@@ -13,7 +13,9 @@ derivation of an invalid specification (Sections~\ref{sec:changes}
 and~\ref{sec:calculus}).
 No rule has a premise about safety or validity. \rn{cons} and \rn{unlock}
 have entailments as premises, which may be discharged semantically or in
-the proof system of Section~\ref{sec:assertion-rules}.
+the proof system of Section~\ref{sec:assertion-rules}. The condition in
+\rn{frame-tm} that $R$ is apart from $J$ is also about models, and may be
+discharged by the syntactic address lists of the same section.
 
 \begin{theorem}[Adequacy, \rocq{owned_derivation_adequacy}]
 Under the same hypotheses, let $\spec{J}{P}{c}{Q}$ be derivable. Take a
@@ -29,15 +31,18 @@ Adequacy instantiates the external frame as empty.
 
 \paragraph{Temporal framing.}
 The lemma for \rn{frame-tm} holds of every valid specification, derivable
-or not. If $c$ contains no $\cunlock$ and modifies no variable of $R$, then
+or not. If $c$ modifies no variable of $R$, and either $c$ contains no
+$\cunlock$ or $R$ is apart from $J$, then
 $\truespec{J}{P}{c}{Q}$ implies $\truespec{J}{R \fseq P}{c}{R \fseq Q}$
-(\rocq{owned_valid_temporal_frame_unlock_free}). The history $R$ joins the
+(\rocq{temporal_frame_valid}). The history $R$ joins the
 external frame, which then overlaps the thread's addresses, and the safety
 predicate promises nothing about such frames. The proof supplies what is
-missing: for a command that never releases the lock, safety against
+missing. For a command that never releases the lock, safety against
 disjoint frames implies safety against every compatible frame
 (\rocq{owned_safe_disjoint_overlap}). This step needs no hypothesis on
-the invariant or the processors. The two strong temporal frame rules
+the invariant or the processors. A frame apart from $J$ is removed before
+each step and put back after it, which is possible at a release because the
+new pool satisfies $J$ (\rocq{temporal_frame_apart}). The two strong temporal frame rules
 likewise preserve validity, \rn{frame-stm} for every command and
 \rn{frame-stm-r} for every command without a store.
 

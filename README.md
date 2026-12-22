@@ -121,13 +121,11 @@ both assumptions and shows that neither can simply be dropped.
 
 ## How this was made
 
-The proofs and the report were written with AI assistance, using Claude
-Fable and ChatGPT Astra. One model led the proof development and the other
-reviewed it independently and wrote the report; each checked the other's
-work against the Rocq sources. A last pass by Claude Opus 5.6 added the
-results on framing across a release and on unfenced message passing. The `review/` directory is the record of
-that exchange. Every theorem cited in the report is checked by the Rocq
-kernel.
+The proofs and the report were written with AI assistance, using ChatGPT
+Astra, Claude Fable and Claude Opus. The models shared the work of
+proposing the design, developing the proofs, reviewing them and writing
+the report. The `review/` directory is the record of that exchange. Every
+theorem cited in the report is checked by the Rocq kernel.
 
 ## Source
 

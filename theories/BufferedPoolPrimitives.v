@@ -37,7 +37,7 @@ Proof.
     + split; [apply (proj1 (persistent_assertion_subst _ _ _ _ _ _)),HP |apply buffered_update_identity].
 Qed.
 Theorem buffered_assignment_valid active J Q x rhs annotation : buffered_assignment_rule active J Q x rhs annotation.
-Proof. intros Hfragment Hfresh; apply buffered_atomic_valid; [exact Hfragment |apply buffered_assignment_premise,Hfresh]. Qed.
+Proof. intros Hfresh; apply buffered_atomic_valid,buffered_assignment_premise,Hfresh. Qed.
 
 Theorem buffered_assume_premise active J P condition annotation :
   buffered_atomic_premise active J (A.Or (A.Pure (BNot condition)) P) (S.Assume condition) annotation P.
@@ -51,7 +51,7 @@ Proof.
     match goal with H : eval_bexpr t condition = true |- _ => rewrite H in Hb; discriminate end.
 Qed.
 Theorem buffered_assume_valid active J P condition annotation : buffered_assume_rule active J P condition annotation.
-Proof. intros H; apply buffered_atomic_valid; [exact H |apply buffered_assume_premise]. Qed.
+Proof. apply buffered_atomic_valid,buffered_assume_premise. Qed.
 
 Theorem buffered_assert_premise active J P condition annotation :
   buffered_atomic_premise active J (A.And (A.Pure condition) P) (S.Assert condition) annotation P.
@@ -64,7 +64,7 @@ Proof.
     split; [exact HP |apply buffered_update_identity].
 Qed.
 Theorem buffered_assert_valid active J P condition annotation : buffered_assert_rule active J P condition annotation.
-Proof. intros H; apply buffered_atomic_valid; [exact H |apply buffered_assert_premise]. Qed.
+Proof. apply buffered_atomic_valid,buffered_assert_premise. Qed.
 
 Theorem buffered_private_fence_premise active J annotation :
   buffered_atomic_premise active J A.Emp S.Fence annotation (A.Barrier annotation).
@@ -80,7 +80,7 @@ Proof.
     + constructor; [intros; assumption |intros i [Hi |Hi]; [left |right]; exact Hi].
 Qed.
 Theorem buffered_private_fence_valid active J annotation : buffered_private_fence_rule active J annotation.
-Proof. intros H; apply buffered_atomic_valid; [exact H |apply buffered_private_fence_premise]. Qed.
+Proof. apply buffered_atomic_valid,buffered_private_fence_premise. Qed.
 
 Lemma buffered_cell_read active s local address value actor :
   persistent_models active s local (writer_points_to address value) ->
@@ -119,7 +119,7 @@ Proof.
         rewrite update_same,eval_expr_update_irrelevant by exact HV; apply Z.eqb_refl.
 Qed.
 Theorem buffered_private_load_valid active J address value annotation x : buffered_private_load_rule active J address value annotation x.
-Proof. intros H HJ HV; apply buffered_atomic_valid; [exact H |apply buffered_private_load_premise; assumption]. Qed.
+Proof. intros HJ HV; apply buffered_atomic_valid,buffered_private_load_premise; assumption. Qed.
 
 Theorem buffered_private_store_premise active J address old value annotation :
   buffered_atomic_premise active J (writer_points_to address old) (S.Store address value) annotation
@@ -150,4 +150,4 @@ Proof.
         -- intros i H; left; exact H.
 Qed.
 Theorem buffered_private_store_valid active J address old value annotation : buffered_private_store_rule active J address old value annotation.
-Proof. intros H; apply buffered_atomic_valid; [exact H |apply buffered_private_store_premise]. Qed.
+Proof. apply buffered_atomic_valid,buffered_private_store_premise. Qed.

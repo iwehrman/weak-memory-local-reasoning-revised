@@ -8,18 +8,6 @@ Import ListNotations.
 (** Approved buffered-pool definitions and rule statements. The corresponding
     proofs and inductive calculus are in BufferedPool*.v. The Owned development is unchanged.
     Pools remain spatially separate and may own pending writes. *)
-Inductive buffered_invariant_fragment : A.assertion -> Prop :=
-| BufferedEmp : buffered_invariant_fragment A.Emp
-| BufferedCell address value : buffered_invariant_fragment (writer_points_to address value)
-| BufferedHistory address old actor value : buffered_invariant_fragment
-    (A.Temporal (writer_points_to address old) (A.LeadsTo address actor value))
-| BufferedSpatial p q : buffered_invariant_fragment p -> buffered_invariant_fragment q ->
-    buffered_invariant_fragment (A.Spatial p q)
-| BufferedOr p q : buffered_invariant_fragment p -> buffered_invariant_fragment q ->
-    buffered_invariant_fragment (A.Or p q)
-| BufferedExists x p : buffered_invariant_fragment p -> buffered_invariant_fragment (A.Exists x p)
-| BufferedGuard b p : buffered_invariant_fragment p -> buffered_invariant_fragment (A.And (A.Pure b) p).
-
 Fixpoint buffered_lock_free command : Prop :=
   match command with
   | C.Prim (C.Common _) _ => True
@@ -31,7 +19,7 @@ Fixpoint buffered_lock_free command : Prop :=
 
 (** Marks are not erased or re-marked arbitrarily. Every pool model is
     interpreted at full completeness, before and after every step/flush.
-    The fragment is NOT assumed insensitive to marks. *)
+    The invariant is an arbitrary assertion, and may be sensitive to marks. *)
 Record buffered_environment active mode invariant s (local : resource active)
     pool (frame : resource active) whole : Prop := {
   buffered_pool_wf : memory_well_formed active pool;
@@ -116,12 +104,11 @@ Definition buffered_atomic_premise active invariant pre primitive annotation pos
         buffered_update active action local pool local' pool'.
 
 Definition buffered_atomic_rule active invariant pre primitive annotation post : Prop :=
-  buffered_invariant_fragment invariant ->
   buffered_atomic_premise active invariant pre primitive annotation post ->
   buffered_valid active invariant pre (C.Prim (C.Common primitive) annotation) post.
 
 Definition buffered_skip_rule active invariant pre annotation : Prop :=
-  buffered_invariant_fragment invariant -> buffered_valid active invariant pre (C.skip annotation) pre.
+  buffered_valid active invariant pre (C.skip annotation) pre.
 Definition buffered_sequence_rule active invariant pre middle post first second : Prop :=
   buffered_valid active invariant pre first middle -> buffered_valid active invariant middle second post ->
   buffered_valid active invariant pre (C.Seq first second) post.
@@ -152,36 +139,32 @@ Definition buffered_parallel_rule active invariant left_pre left left_post right
     (C.Parallel left right) (A.Spatial left_post right_post).
 
 Definition buffered_private_store_rule active invariant address old value annotation : Prop :=
-  buffered_invariant_fragment invariant ->
   buffered_valid active invariant (writer_points_to address old)
     (C.Prim (C.Common (S.Store address value)) annotation)
     (A.Temporal (writer_points_to address old) (A.LeadsTo address annotation value)).
 Definition buffered_private_load_rule active invariant address value annotation x : Prop :=
-  buffered_invariant_fragment invariant -> ~ In x (A.fv invariant) ->
+  ~ In x (A.fv invariant) ->
   ~ In x (expr_fv address ++ expr_fv value) ->
   buffered_valid active invariant (writer_points_to address value)
     (C.Prim (C.Common (S.Load x address)) annotation)
     (A.And (writer_points_to address value) (A.Pure (BEq (EVar x) value))).
 Definition buffered_private_fence_rule active invariant annotation : Prop :=
-  buffered_invariant_fragment invariant ->
   buffered_valid active invariant A.Emp (C.Prim (C.Common S.Fence) annotation) (A.Barrier annotation).
 Definition buffered_assignment_rule active invariant post x rhs annotation : Prop :=
-  buffered_invariant_fragment invariant -> ~ In x (A.fv invariant) ->
+  ~ In x (A.fv invariant) ->
   buffered_valid active invariant (assertion_subst x rhs post)
     (C.Prim (C.Common (S.Assign x rhs)) annotation) post.
 Definition buffered_assume_rule active invariant pre condition annotation : Prop :=
-  buffered_invariant_fragment invariant ->
   buffered_valid active invariant (A.Or (A.Pure (BNot condition)) pre)
     (C.Prim (C.Common (S.Assume condition)) annotation) pre.
 Definition buffered_assert_rule active invariant pre condition annotation : Prop :=
-  buffered_invariant_fragment invariant ->
   buffered_valid active invariant (A.And (A.Pure condition) pre)
     (C.Prim (C.Common (S.Assert condition)) annotation) pre.
 
 (** Empty-frame adequacy; no ambient-frame or mode obligation remains.
     Unlike locking adequacy this statement needs no two-processor assumption. *)
 Definition buffered_adequacy_statement active invariant pre command post : Prop :=
-  buffered_invariant_fragment invariant -> buffered_valid active invariant pre command post ->
+  buffered_valid active invariant pre command post ->
   forall n s whole last t final local pool,
     persistent_models active s local pre -> persistent_full_satisfies active s pool invariant ->
     memory_spatial pool (resource_memory active local) whole -> lock_free whole ->

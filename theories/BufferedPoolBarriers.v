@@ -31,7 +31,7 @@ Qed.
 (** No empty-buffer hypothesis is needed: the private resources are empty.
     In particular this initializes both barriers on every empty-buffer start. *)
 Theorem buffered_barrier_parallel_initial_adequacy active J i j left right LQ RQ :
-  active i -> active j -> buffered_invariant_fragment J ->
+  active i -> active j ->
   buffered_derivation active J (A.Barrier (EVal (Z.pos i))) left LQ ->
   buffered_derivation active J (A.Barrier (EVal (Z.pos j))) right RQ ->
   parallel_variable_condition
@@ -46,7 +46,7 @@ Theorem buffered_barrier_parallel_initial_adequacy active J i j left right LQ RQ
       lock_free final /\ persistent_full_satisfies active t pool' J /\
       persistent_models active t local' (A.Spatial LQ RQ)).
 Proof.
-  intros Hi Hj Hfragment HL HR Hvars HLJ HRJ n s whole last t final HJ Hfree Hrun.
+  intros Hi Hj HL HR Hvars HLJ HRJ n s whole last t final HJ Hfree Hrun.
   destruct (buffered_initial_barriers_split active i j Hi Hj s) as (local & E & HP).
   eapply buffered_derivation_adequacy with (local := local) (pool := whole); try eassumption.
   - eapply BufferedParallel; eassumption.
@@ -197,8 +197,7 @@ Theorem buffered_guarded_barrier_withdrawal_valid :
     (C.Prim (C.Common (S.Load 0 (EVal 1%Z))) (EVal 1%Z))
     (A.Spatial (A.Barrier (EVal 1%Z)) (writer_points_to (EVal 1%Z) (EVal 0%Z))).
 Proof.
-  apply buffered_calculus_sound; [|apply buffered_guarded_barrier_withdrawal_derived].
-  apply BufferedOr; apply BufferedGuard; [apply BufferedCell |apply BufferedEmp].
+  apply buffered_calculus_sound,buffered_guarded_barrier_withdrawal_derived.
 Qed.
 
 Theorem buffered_guarded_barrier_withdrawal_enabled :

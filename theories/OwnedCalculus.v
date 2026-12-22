@@ -3,7 +3,7 @@ From WMLR Require Import Expressions Languages Machine Separation OperationalSem
   Assertions AssertionSemantics Specifications PersistentAssertions PersistentRules AssertionSubstitution
   Safety TemporalSafety InvariantFragment LockRepresentation OwnedSafety OwnedAdequacy OwnedResources OwnedRules
   OwnedFraming OwnedParallel OwnedStructural OwnedPrimitives OwnedHeap OwnedExists
-  CommonRules CommonRightFrame CommandGuards OwnedOverlapProjection.
+  CommonRules CommonRightFrame CommandGuards OwnedOverlapProjection TemporalFrameApart.
 Import ListNotations.
 
 (** The active calculus. Constructors contain syntactic side conditions and
@@ -85,7 +85,7 @@ Inductive owned_derivation active invariant : A.assertion -> C.command -> A.asse
     owned_derivation active invariant pre command post -> store_free command ->
     frame_variable_condition command frame ->
     owned_derivation active invariant (A.Strong pre frame) command (A.Strong post frame)
-| OwnedFrameTM pre command post frame : unlock_free command ->
+| OwnedFrameTM pre command post frame : temporal_frame_condition active command frame invariant ->
     owned_derivation active invariant pre command post -> frame_variable_condition command frame ->
     owned_derivation active invariant (A.Temporal frame pre) command (A.Temporal frame post)
 | OwnedParallel left_pre left left_post right_pre right right_post :
@@ -123,7 +123,7 @@ Proof.
   - apply owned_spatial_frame_valid; assumption.
   - apply common_frame; assumption.
   - apply common_frame_right; assumption.
-  - apply owned_valid_temporal_frame_unlock_free; assumption.
+  - apply temporal_frame_valid; assumption.
   - apply owned_parallel_valid; assumption.
 Qed.
 

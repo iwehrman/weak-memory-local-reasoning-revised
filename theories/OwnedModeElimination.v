@@ -8,7 +8,7 @@ Theorem owned_derive_temporal_frame_unlock_free active invariant pre command pos
   unlock_free command -> frame_variable_condition command frame ->
   owned_derivation active invariant (A.Temporal frame pre) command (A.Temporal frame post).
 Proof.
-  intros HD Hfree Hvariables; apply OwnedFrameTM; assumption.
+  intros HD Hfree Hvariables; apply OwnedFrameTM; [left |..]; assumption.
 Qed.
 
 Corollary owned_temporal_frame_unlock_free_valid active invariant pre command post frame :

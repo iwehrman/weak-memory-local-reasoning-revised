@@ -59,29 +59,23 @@ Proof.
   exact (BDV.certificate_sound BDP.invariant BDP.fenced1 (BDV.Load true 1%positive 1%nat) BDP.loaded1 eq_refl).
 Qed.
 
-Lemma buffered_description_fragment d : buffered_invariant_fragment (BD.assertion d).
-Proof. induction d; cbn [BD.assertion]; constructor; assumption. Qed.
-
-Theorem buffered_dekker_invariant_fragment : buffered_invariant_fragment BufferedDekker.invariant.
-Proof. exact (buffered_description_fragment BDP.invariant). Qed.
-
 Theorem buffered_dekker_thread0_valid : buffered_valid BufferedDekker.active BufferedDekker.invariant
   BufferedDekker.start0 BufferedDekker.thread0 BufferedDekker.loaded0.
 Proof.
   eapply buffered_sequence_valid with (middle := BufferedDekker.stored0).
-  - apply buffered_atomic_valid; [apply buffered_dekker_invariant_fragment |apply buffered_dekker_store0_premise].
+  - apply buffered_atomic_valid,buffered_dekker_store0_premise.
   - eapply buffered_sequence_valid with (middle := BufferedDekker.fenced0).
-    + apply buffered_atomic_valid; [apply buffered_dekker_invariant_fragment |apply buffered_dekker_fence0_premise].
-    + apply buffered_atomic_valid; [apply buffered_dekker_invariant_fragment |apply buffered_dekker_load0_premise].
+    + apply buffered_atomic_valid,buffered_dekker_fence0_premise.
+    + apply buffered_atomic_valid,buffered_dekker_load0_premise.
 Qed.
 Theorem buffered_dekker_thread1_valid : buffered_valid BufferedDekker.active BufferedDekker.invariant
   BufferedDekker.start1 BufferedDekker.thread1 BufferedDekker.loaded1.
 Proof.
   eapply buffered_sequence_valid with (middle := BufferedDekker.stored1).
-  - apply buffered_atomic_valid; [apply buffered_dekker_invariant_fragment |apply buffered_dekker_store1_premise].
+  - apply buffered_atomic_valid,buffered_dekker_store1_premise.
   - eapply buffered_sequence_valid with (middle := BufferedDekker.fenced1).
-    + apply buffered_atomic_valid; [apply buffered_dekker_invariant_fragment |apply buffered_dekker_fence1_premise].
-    + apply buffered_atomic_valid; [apply buffered_dekker_invariant_fragment |apply buffered_dekker_load1_premise].
+    + apply buffered_atomic_valid,buffered_dekker_fence1_premise.
+    + apply buffered_atomic_valid,buffered_dekker_load1_premise.
 Qed.
 
 Theorem buffered_dekker_valid : buffered_valid BufferedDekker.active BufferedDekker.invariant

@@ -1605,8 +1605,6 @@ Print Assumptions BufferedDekkerProof.buffered_dekker_fence0_premise.
 Print Assumptions BufferedDekkerProof.buffered_dekker_fence1_premise.
 Print Assumptions BufferedDekkerProof.buffered_dekker_load0_premise.
 Print Assumptions BufferedDekkerProof.buffered_dekker_load1_premise.
-Print Assumptions BufferedDekkerProof.buffered_description_fragment.
-Print Assumptions BufferedDekkerProof.buffered_dekker_invariant_fragment.
 Print Assumptions BufferedDekkerProof.buffered_dekker_thread0_valid.
 Print Assumptions BufferedDekkerProof.buffered_dekker_thread1_valid.
 Print Assumptions BufferedDekkerProof.buffered_dekker_valid.
@@ -1833,3 +1831,35 @@ Print Assumptions OwnedRetryContainer.container_assert_retry_acquire.
 
 Print Assumptions GeneralizedFlushing.generalized_future_memory_flushes.
 Print Assumptions OrderedStore.ordered_release_store_trace.
+
+From WMLR Require Import TemporalFrameApart TemporalFrameAddresses WriteOrder UnfencedMessagePassing UnfencedMessagePassingAdequacy.
+Print Assumptions TemporalFrameApart.project_step_any.
+Print Assumptions TemporalFrameApart.overlap_of_disjoint.
+Print Assumptions TemporalFrameApart.temporal_frame_apart_safe.
+Print Assumptions TemporalFrameApart.temporal_frame_apart.
+Print Assumptions TemporalFrameApart.temporal_frame_valid.
+Print Assumptions TemporalFrameAddresses.address_guard_apart.
+Print Assumptions TemporalFrameAddresses.address_guard_apart_valid.
+Print Assumptions TemporalFrameAddresses.owned_derive_history_across.
+Print Assumptions WriteOrder.hist_shape.
+Print Assumptions WriteOrder.order_observed.
+Print Assumptions WriteOrder.cell0_models.
+Print Assumptions WriteOrder.pendingD_models.
+Print Assumptions WriteOrder.done_models.
+Print Assumptions WriteOrder.spatial_order_lost.
+Print Assumptions UnfencedMessagePassing.mp_writer_derived.
+Print Assumptions UnfencedMessagePassing.pure_frame.
+Print Assumptions UnfencedMessagePassing.mp_impossible.
+Print Assumptions UnfencedMessagePassing.mp_load_data.
+Print Assumptions UnfencedMessagePassing.mp_reader_derived.
+Print Assumptions UnfencedMessagePassing.mp_derived.
+Print Assumptions UnfencedMessagePassing.mp_post_excludes_stale.
+Print Assumptions UnfencedMessagePassingAdequacy.mp_augmented_all_runs.
+Print Assumptions UnfencedMessagePassingAdequacy.mp_augmented_extension.
+Print Assumptions UnfencedMessagePassingAdequacy.mp_program_accesses.
+Print Assumptions UnfencedMessagePassingAdequacy.mp_unfenced_all_runs.
+Print Assumptions UnfencedMessagePassingAdequacy.mp_unfenced_sees_flag.
+Print Assumptions BufferedDekkerResources.BD.ordered_shape.
+Print Assumptions BufferedDekkerResources.BD.reader_history.
+Print Assumptions BufferedDekkerResources.BD.strong_join.
+Print Assumptions BufferedDekkerResources.BD.ordered_models.

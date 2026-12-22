@@ -6,7 +6,7 @@ From WMLR Require Import Expressions Languages Machine Separation OperationalSem
 Import ListNotations.
 
 (** A separate calculus for lock-free commands with disjoint external frames.
-    The invariant fragment is a standing soundness hypothesis. Atomic access
+    The invariant is an arbitrary assertion. Atomic access
     has the approved semantic one-step premise; no constructor assumes safety
     or validity. This judgment has no lock or temporal-frame constructor. *)
 Inductive buffered_derivation active J : A.assertion -> C.command -> A.assertion -> Prop :=
@@ -48,18 +48,18 @@ Inductive buffered_derivation active J : A.assertion -> C.command -> A.assertion
     frame_variable_condition left J -> frame_variable_condition right J ->
     buffered_derivation active J (A.Spatial LP RP) (C.Parallel left right) (A.Spatial LQ RQ).
 
-Theorem buffered_calculus_sound active J : buffered_invariant_fragment J ->
-  forall P c Q, buffered_derivation active J P c Q -> buffered_valid active J P c Q.
+Theorem buffered_calculus_sound active J P c Q :
+  buffered_derivation active J P c Q -> buffered_valid active J P c Q.
 Proof.
-  intros Hfragment P c Q Hderive; induction Hderive.
-  - apply buffered_skip_valid,Hfragment.
+  intros Hderive; induction Hderive.
+  - apply buffered_skip_valid.
   - apply buffered_atomic_valid; assumption.
   - apply buffered_assignment_valid; assumption.
-  - apply buffered_assume_valid,Hfragment.
-  - apply buffered_assert_valid,Hfragment.
+  - apply buffered_assume_valid.
+  - apply buffered_assert_valid.
   - apply buffered_private_load_valid; assumption.
-  - apply buffered_private_store_valid,Hfragment.
-  - apply buffered_private_fence_valid,Hfragment.
+  - apply buffered_private_store_valid.
+  - apply buffered_private_fence_valid.
   - eapply buffered_sequence_valid; eassumption.
   - eapply buffered_consequence_valid; eassumption.
   - apply buffered_disjunction_valid; assumption.
@@ -70,8 +70,8 @@ Proof.
   - apply buffered_parallel_valid; assumption.
 Qed.
 
-Theorem buffered_derivation_adequacy active J : buffered_invariant_fragment J ->
-  forall P c Q, buffered_derivation active J P c Q ->
+Theorem buffered_derivation_adequacy active J P c Q :
+  buffered_derivation active J P c Q ->
   forall n s whole last t final local pool,
     persistent_models active s local P -> persistent_full_satisfies active s pool J ->
     memory_spatial pool (resource_memory active local) whole -> lock_free whole ->
@@ -80,6 +80,6 @@ Theorem buffered_derivation_adequacy active J : buffered_invariant_fragment J ->
     (terminal last -> exists local' pool', memory_spatial pool' (resource_memory active local') final /\
       lock_free final /\ persistent_full_satisfies active t pool' J /\ persistent_models active t local' Q).
 Proof.
-  intros Hfragment P c Q Hderive; apply buffered_valid_adequacy; [exact Hfragment |].
+  intros Hderive; apply buffered_valid_adequacy.
   apply buffered_calculus_sound; assumption.
 Qed.

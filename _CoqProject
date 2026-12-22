@@ -217,6 +217,9 @@ theories/BufferedDekkerDerivation.v
 theories/DekkerSyntax.v
 theories/HeapExtensionFootprint.v
 theories/BufferedDekkerAdequacy.v
+theories/WriteOrder.v
+theories/UnfencedMessagePassing.v
+theories/UnfencedMessagePassingAdequacy.v
 theories/BufferedPoolLimitations.v
 theories/BufferedPoolBarriers.v
 theories/CommonLaws.v
@@ -226,6 +229,8 @@ theories/CommonRules.v
 theories/CommonForwarding.v
 theories/CommonRightFrame.v
 theories/OwnedOverlapProjection.v
+theories/TemporalFrameApart.v
+theories/TemporalFrameAddresses.v
 theories/CommonExchangeLimits.v
 theories/OrderedStore.v
 theories/Audit.v

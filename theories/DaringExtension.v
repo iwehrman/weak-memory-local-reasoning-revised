@@ -2,7 +2,7 @@ From Stdlib Require Import List ZArith.
 From WMLR Require Import Expressions Languages Machine Separation OperationalSemantics
   Assertions AssertionSemantics Specifications PersistentAssertions PersistentRules AssertionSubstitution
   Safety TemporalSafety InvariantFragment LockRepresentation OwnedSafety OwnedAdequacy OwnedResources OwnedRules
-  OwnedFraming OwnedParallel OwnedStructural OwnedPrimitives OwnedHeap OwnedExists OwnedCalculus CommonRightFrame CommandGuards.
+  OwnedFraming OwnedParallel OwnedStructural OwnedPrimitives OwnedHeap OwnedExists OwnedCalculus CommonRightFrame CommandGuards TemporalFrameApart.
 Import ListNotations.
 
 (** Deliberately unsound extension of the current calculus by DARING-LOAD. *)
@@ -81,7 +81,7 @@ Inductive daring_load_extension active : A.assertion -> A.assertion -> C.command
     daring_load_extension active invariant pre command post -> store_free command ->
     frame_variable_condition command frame ->
     daring_load_extension active invariant (A.Strong pre frame) command (A.Strong post frame)
-| DaringFrameTM invariant pre command post frame : unlock_free command ->
+| DaringFrameTM invariant pre command post frame : temporal_frame_condition active command frame invariant ->
     daring_load_extension active invariant pre command post -> frame_variable_condition command frame ->
     daring_load_extension active invariant (A.Temporal frame pre) command (A.Temporal frame post)
 | DaringParallel invariant left_pre left left_post right_pre right right_post :

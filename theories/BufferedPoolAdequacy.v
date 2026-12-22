@@ -51,7 +51,7 @@ Qed.
 
 Theorem buffered_valid_adequacy active J P c Q : buffered_adequacy_statement active J P c Q.
 Proof.
-  intros _ [_ Hvalid] n s whole last t final local pool HP HJ Hsp Hfree Hrun.
+  intros [_ Hvalid] n s whole last t final local pool HP HJ Hsp Hfree Hrun.
   destruct (buffered_execution_empty_frame _ _ _ _ _ _ _ _ _ Hrun local pool Q
     (Hvalid s local HP (S n)) (buffered_empty_frame_intro _ _ _ _ _ _ HJ Hsp Hfree))
     as (local' & pool' & Henv' & Hsafe').

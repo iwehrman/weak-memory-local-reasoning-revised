@@ -65,7 +65,7 @@ Qed.
 Theorem buffered_atomic_valid active J P p annotation Q :
   buffered_atomic_rule active J P p annotation Q.
 Proof.
-  intros Hfragment Hpremise; split; [exact I |]. intros s local HP n.
+  intros Hpremise; split; [exact I |]. intros s local HP n.
   revert local HP; induction n; intros local HP; [exact I |].
   intros later Hfuture.
   pose proof (persistent_assertion_flushing_closed _ _ _ _ _ Hfuture HP) as HPlater.
@@ -86,7 +86,7 @@ Proof.
 Qed.
 
 Theorem buffered_skip_valid active J P annotation : buffered_skip_rule active J P annotation.
-Proof. intros _; split; [exact I |]. intros; apply buffered_safe_done; assumption. Qed.
+Proof. split; [exact I |]. intros; apply buffered_safe_done; assumption. Qed.
 
 Theorem buffered_consequence_valid active J P P' c Q' Q :
   buffered_consequence_rule active J P P' c Q' Q.

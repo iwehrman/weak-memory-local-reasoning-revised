@@ -33,7 +33,7 @@ Theorem owned_derive_load_after_history_overlap active invariant past address an
 Proof.
   intros HJ HP Hfresh; eapply owned_assertion_consequence;
     [apply AssertRefl | |apply (AssertPureSeparateRight active SepTemporal Forward)].
-  apply OwnedFrameTM; [exact I |apply OwnedLoad; assumption |].
+  apply OwnedFrameTM; [left; exact I |apply OwnedLoad; assumption |].
   intros y [E|F]; [subst y; exact HP |contradiction].
 Qed.
 

@@ -86,7 +86,7 @@ Proof.
   assert (Hsafe : block_program_safe active n c s whole).
   { intros k d v q _ Hexec. destruct (block_safe_execution _ _ _ _ _ _ _ _ _ Hexec 0 local pool Q (Hvalid s local HP _) Henv)
       as (l & p & Hs & He). eapply block_safe_no_abort; eassumption. }
-  destruct (block_reduction _ _ _ _ _ _ _ _ Hrun c s whole) as (Hok & k & d & v & q & Hk & Hexec & Hrel).
+  destruct (block_reduction _ _ _ _ _ _ _ _ c s whole Hrun) as (Hok & k & d & v & q & Hk & Hexec & Hrel).
   - constructor; [split; [reflexivity |split; reflexivity] |exact Hfree |exact Hfree].
   - exact Hstruct.
   - exact Hsafe.

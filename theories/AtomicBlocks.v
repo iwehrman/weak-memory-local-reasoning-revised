@@ -304,3 +304,10 @@ Proof. induction 1; intros; [assumption |apply IHsolo_steps; eapply solo_step_bo
 Lemma block_mentions i body : incl (C.fv body) (C.fv (block i body)) /\
   incl (C.modifies body) (C.modifies (block i body)) /\ locks (block i body) i.
 Proof. unfold incl; cbn; repeat split; intros; repeat rewrite in_app_iff; auto. Qed.
+
+Lemma buffer_lookup_in b loc v : buffer_lookup b loc = Some v -> In (loc, v) b.
+Proof.
+  induction b as [|[l w] b IH]; cbn; [discriminate |].
+  destruct (buffer_lookup b loc) eqn:E; [intros H; injection H as ->; auto |].
+  destruct (Pos.eq_dec loc l); [intros H; injection H as ->; subst; auto |discriminate].
+Qed.

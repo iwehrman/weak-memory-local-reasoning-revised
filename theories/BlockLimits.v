@@ -14,8 +14,8 @@ Import ListNotations.
     side condition holds; and the assertion fails. *)
 Definition flicker_body : C.command := C.Seq (nl_store 1%positive 1%positive 1%Z) (nl_store 1%positive 1%positive 0%Z).
 Definition flicker : C.command := block 1%positive flicker_body.
-Definition onlooker : C.command :=
-  C.Seq (nl_load 1%positive 1%positive 0) (prim 1%positive (S.Assert (BEq (EVar 0) (EVal 0%Z)))).
+Definition onlooker actor : C.command :=
+  C.Seq (nl_load actor 1%positive 0) (prim actor (S.Assert (BEq (EVar 0) (EVal 0%Z)))).
 Definition zero_cell : A.assertion := nl_cell 1%positive 0%Z.
 Definition saw_zero : A.assertion := A.And (A.Pure (BEq (EVar 0) (EVal 0%Z))) A.Emp.
 
@@ -104,7 +104,7 @@ Proof.
     + eapply persistent_full_agrees; [|exact HJ]. unfold zero_cell; rewrite nl_cell_fv; intros y [].
 Qed.
 
-Theorem onlooker_derived : block_derivation client_active zero_cell A.Emp onlooker A.Emp.
+Theorem onlooker_derived actor : block_derivation client_active zero_cell A.Emp (onlooker actor) A.Emp.
 Proof.
   eapply BlockSequence with (M := saw_zero).
   - apply BlockPrimitiveRule, BufferedAtomic. split; [exact Logic.I |].
@@ -126,7 +126,7 @@ Qed.
 Definition shared_memory : memory := Memory (heap_update empty_heap 1%positive 0%Z) empty_buffers no_blocked.
 
 Theorem same_processor_faults s : exists n last t final,
-  execution client_active n (C.Parallel flicker onlooker) s shared_memory last t final /\
+  execution client_active n (C.Parallel flicker (onlooker 1%positive)) s shared_memory last t final /\
   abort client_active last (State t final).
 Proof.
   assert (H1 : client_active 1%positive) by (left; reflexivity).
@@ -148,22 +148,52 @@ Proof.
     apply AbortAssert; [exact H1 |reflexivity].
 Qed.
 
-(** So the condition cannot be dropped: with it gone, these two derivations
-    would combine into a proof that the program above never faults. *)
+(** The run starts where the two derivations say it may. *)
+Lemma limit_start s : persistent_full_satisfies client_active s shared_memory zero_cell /\
+  persistent_models client_active s (empty_resource_value client_active) (A.Spatial A.Emp A.Emp) /\
+  memory_spatial shared_memory (resource_memory client_active (empty_resource_value client_active)) shared_memory /\
+  lock_free shared_memory.
+Proof.
+  split; [|split; [|split; [apply (proj1 (spatial_empty_right (Generalized shared_memory client_active))) |intros i []]]].
+  - destruct (cell_full_resource 1%positive 0%Z s) as (cell & E & Hcell).
+    exists cell; split; [exact E |apply Hcell; reflexivity].
+  - exists (empty_resource_value client_active), (empty_resource_value client_active); split; [apply spatial_empty_left |].
+    split; (split; [reflexivity |split; [reflexivity |intros i []]]).
+Qed.
+
+(** So the condition cannot simply be dropped: with it gone, these two
+    derivations would combine into a proof that the program above never faults.
+    It may still be stronger than necessary. *)
 Theorem processors_apart_is_needed :
   block_derivation client_active zero_cell A.Emp flicker A.Emp /\
-  block_derivation client_active zero_cell A.Emp onlooker A.Emp /\
+  block_derivation client_active zero_cell A.Emp (onlooker 1%positive) A.Emp /\
   parallel_variable_condition (Build_concurrent_specification zero_cell A.Emp flicker A.Emp)
-    (Build_concurrent_specification zero_cell A.Emp onlooker A.Emp) /\
-  frame_variable_condition flicker zero_cell /\ frame_variable_condition onlooker zero_cell /\
-  ~ processors_apart flicker onlooker /\
-  forall s, exists n last t final,
-    execution client_active n (C.Parallel flicker onlooker) s shared_memory last t final /\
-    abort client_active last (State t final).
+    (Build_concurrent_specification zero_cell A.Emp (onlooker 1%positive) A.Emp) /\
+  frame_variable_condition flicker zero_cell /\ frame_variable_condition (onlooker 1%positive) zero_cell /\
+  ~ processors_apart flicker (onlooker 1%positive) /\
+  forall s, persistent_full_satisfies client_active s shared_memory zero_cell /\
+    exists n last t final,
+      execution client_active n (C.Parallel flicker (onlooker 1%positive)) s shared_memory last t final /\
+      abort client_active last (State t final).
 Proof.
-  split; [exact flicker_derived |]. split; [exact onlooker_derived |].
+  split; [exact flicker_derived |]. split; [apply onlooker_derived |].
   split; [split; intros x Hx Hy; cbn in Hx, Hy; tauto |].
   split; [intros x [] |]. split; [intros x _; unfold zero_cell; rewrite nl_cell_fv; intros [] |].
-  split; [|exact same_processor_faults].
+  split; [|intros s; split; [apply limit_start |apply same_processor_faults]].
   intros [H _]. destruct (H 1%positive) as [Hload _]; [left; reflexivity |]. apply Hload; reflexivity.
+Qed.
+
+(** On another processor the same onlooker is harmless. The two threads share
+    one address, one of them under the global lock and the other without it. *)
+Theorem other_processor_safe n s last t final :
+  execution client_active n (C.Parallel flicker (onlooker 2%positive)) s shared_memory last t final ->
+  ~ abort client_active last (State t final).
+Proof.
+  intros Hrun; destruct (limit_start s) as (Hpool & Hlocal & Hsp & Hfree).
+  refine (proj1 (block_derivation_adequacy _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hlocal Hpool Hsp Hfree Hrun)).
+  apply BlockParallelRule; [exact flicker_derived |apply onlooker_derived | | | |].
+  - split; intros x Hx Hy; cbn in Hx, Hy; tauto.
+  - intros x [].
+  - intros x _; unfold zero_cell; rewrite nl_cell_fv; intros [].
+  - split; intros i Hi; cbn in Hi |- *; intuition congruence.
 Qed.

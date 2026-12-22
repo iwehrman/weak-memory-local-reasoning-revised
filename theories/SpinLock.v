@@ -143,21 +143,20 @@ Qed.
 Definition exclusive active I : Prop := persistent_entails active (A.Spatial I I) (A.Pure BFalse).
 
 Lemma drained_exclusive active I s s' (a b : resource active) p q i j :
-  invariant_fragment I -> exclusive active I -> agrees (A.fv I) s' s ->
+  exclusive active I -> agrees (A.fv I) s' s ->
   persistent_models active s a (drained p I) -> eval_expr s p = Z.pos i -> active i ->
   persistent_models active s' b (drained q I) -> eval_expr s' q = Z.pos j -> active j ->
   lock_free (resource_memory active a) -> lock_free (resource_memory active b) ->
   disjoint (memory_domain (resource_memory active a)) (memory_domain (resource_memory active b)) -> False.
 Proof.
-  intros HI Hex Hag Ha Ep Hi Hb Eq Hj Hfa Hfb Hdis.
+  intros Hex Hag Ha Ep Hi Hb Eq Hj Hfa Hfb Hdis.
   destruct (drain_future active i Hi _ a eq_refl Hfa) as (a1 & Fa & Ea & Hfa1 & Da).
   destruct (drain_future active j Hj _ b eq_refl Hfb) as (b1 & Fb & Eb & Hfb1 & Db).
   destruct (drained_use _ _ _ _ _ _ (persistent_assertion_flushing_closed _ _ _ _ _ Fa Ha) Ep Hi Ea) as (a2 & Ma & Ia).
   destruct (drained_use _ _ _ _ _ _ (persistent_assertion_flushing_closed _ _ _ _ _ Fb Hb) Eq Hj Eb) as (b2 & Mb & Ib).
   apply (proj1 (future_satisfies_agrees _ _ I s' s Hag b2)) in Ib.
-  destruct (invariant_fragment_shape _ HI _ _ _ Ia) as [Ba _], (invariant_fragment_shape _ HI _ _ _ Ib) as [Bb _].
   set (m := Memory (heap_override (shared_heap (resource_memory active a2)) (shared_heap (resource_memory active b2)))
-    empty_buffers no_blocked).
+    (fun k => buffers (resource_memory active a2) k ++ buffers (resource_memory active b2) k) no_blocked).
   assert (Hsp : spatial (proj1_sig a2) (proj1_sig b2)
     (Generalized m (fun k => complete (proj1_sig a2) k \/ complete (proj1_sig b2) k))).
   { split; [|intros k; reflexivity]. split.
@@ -166,7 +165,7 @@ Proof.
       + apply Db; rewrite <- Mb; exact Hr.
       + apply (Hfa1 k); rewrite <- Ma; exact Hk.
     - split; [intros l; reflexivity |]. split.
-      + intros k; specialize (Ba k); specialize (Bb k); unfold resource_memory in Ba, Bb; rewrite Ba, Bb; constructor.
+      + intros k; apply interleaves_app.
       + intros k; cbn; unfold no_blocked; split; [contradiction |].
         intros [H |H]; [apply (Hfa1 k); rewrite <- Ma; exact H |apply (Hfb1 k); rewrite <- Mb; exact H]. }
   pose (r := exist _ _ (spatial_well_formed _ _ _ _ (proj2_sig a2) (proj2_sig b2) Hsp)).
@@ -235,7 +234,20 @@ Proof.
   split; [intros j; rewrite Eb; apply Hb |intros j; rewrite Ek; apply Hk].
 Qed.
 
-Theorem exchange_premise active actor flag x I : invariant_fragment I -> ~ In x (A.fv I) ->
+(** What acquiring asks of [I]: that it survive a change of owner, when the
+    memory is the same and only the new holder's writes are all accounted for. *)
+Definition transferable active actor I : Prop := forall s (r target : resource active),
+  resource_memory active r = resource_memory active target ->
+  (forall i, complete (proj1_sig target) i <-> i = actor) ->
+  persistent_models active s r I -> persistent_models active s target I.
+
+Lemma invariant_fragment_transferable active actor I : invariant_fragment I -> transferable active actor I.
+Proof.
+  intros HI s r target E Hmarks; apply (invariant_fragment_remark I HI); [exact E |].
+  exists actor; apply Hmarks; reflexivity.
+Qed.
+
+Theorem exchange_premise active actor flag x I : transferable active actor I -> ~ In x (A.fv I) ->
   block_premise active (spin_invariant flag I) A.Emp actor (exchange_body actor flag x) (nl_loop_invariant x I).
 Proof.
   intros HI Hx; split; [cbn; auto |]. intros s local pool whole Hemp (r & Er & HJ) Hsp Hfree.
@@ -288,17 +300,18 @@ Proof.
       destruct (drained_use _ _ _ _ _ o Hdrained (update_same _ _ _) Ho Eo) as (out & Mout & HIout).
       apply (proj1 (future_satisfies_agrees _ _ I _ s
         (fun y Hy => update_other _ _ _ _ (fun E => fresh_not_in _ (eq_ind_r (fun z => In z (A.fv I)) Hy E))) out)) in HIout.
-      destruct (invariant_fragment_shape _ HI _ _ _ HIout) as [Ob Of].
+      assert (Of : lock_free (resource_memory active out)).
+      { rewrite Mout; intros j Hj; apply (Hfree j); rewrite Wk, <- Emem, Rk; left; rewrite Ak; right; exact Hj. }
       destruct Hrun as (Hactor & _).
       pose (local' := remark_resource active out (fun j => j = actor)
         (fun j E => eq_ind_r active Hactor E) (ex_intro _ actor eq_refl)).
       assert (Ml : resource_memory active local' = resource_memory active a2) by exact Mout.
       assert (HIlocal : persistent_models active s local' I).
-      { exact (invariant_fragment_remark I HI active s out local' eq_refl (ex_intro _ actor eq_refl) HIout). }
+      { exact (HI s out local' eq_refl (fun j => iff_refl _) HIout). }
       pose (pool' := Memory (heap_update empty_heap flag 1%Z) empty_buffers no_blocked).
-      rewrite Mout in Ob, Of.
-      assert (Pb : forall j, buffers pool j = []).
-      { intros j; rewrite <- Emem, Rb, Bb, app_nil_r. specialize (Ab j); rewrite Cb, Ob in Ab.
+      rewrite Mout in Of.
+      assert (Pb : forall j, buffers pool j = buffers (resource_memory active a2) j).
+      { intros j; rewrite <- Emem, Rb, Bb, app_nil_r. specialize (Ab j); rewrite Cb in Ab.
         apply interleaves_nil_left, Ab. }
       exists local', pool'; split; [|split; [|split]].
       * rewrite Ml. split; [split |split; [|split]].
@@ -310,7 +323,7 @@ Proof.
            destruct (Pos.eq_dec l flag) as [-> |Hne]; [rewrite Hnone; reflexivity |].
            rewrite Ch; unfold heap_update, empty_heap; destruct (Pos.eq_dec l flag); [contradiction |].
            destruct (shared_heap (resource_memory active a2) l); reflexivity.
-        -- intros j; rewrite Hb, Wb, Pb, Ob; constructor.
+        -- intros j; rewrite Hb, Wb, Pb; apply (interleaves_app [] (buffers (resource_memory active a2) j)).
         -- intros j; split; [intros H; exfalso; exact (Hf j H) |intros [[] |H]; exfalso; exact (Of j H)].
       * eapply persistent_full_agrees; [apply (Hagree t _ Ht), HJx |].
         destruct (cell_resource active flag 1%Z pool' (ex_intro _ actor Hactor)
@@ -329,11 +342,11 @@ Proof.
 Qed.
 
 (** ** Release *)
-Theorem release_premise active actor flag I : active actor -> invariant_fragment I -> exclusive active I ->
+Theorem release_premise active actor flag I : active actor -> exclusive active I ->
   buffered_atomic_premise active (spin_invariant flag I) (drained (EVal (Z.pos actor)) I)
     (S.Store (EVal (Z.pos flag)) (EVal 0%Z)) (EVal (Z.pos actor)) A.Emp.
 Proof.
-  intros Hactor HI Hex; split; [exact Logic.I |]. intros s local pool whole Hlocal (r & Er & HJ) Hsp Hfree.
+  intros Hactor Hex; split; [exact Logic.I |]. intros s local pool whole Hlocal (r & Er & HJ) Hsp Hfree.
   assert (Emem : resource_memory active r = pool) by (unfold resource_memory; rewrite Er; reflexivity).
   destruct (spatial_free_parts _ _ _ Hsp Hfree) as [Pf Lf].
   destruct HJ as [Hheld |Hfreed].
@@ -341,7 +354,7 @@ Proof.
     fold (resource_memory active r) (resource_memory active a) (resource_memory active b) in Hmerge.
     fold (resource_memory active a) (resource_memory active a1) (resource_memory active a2) in Hsa.
     destruct Hmerge as (Rh & Rb & Rk).
-    eapply (drained_exclusive active I s _ local a2); [exact HI |exact Hex | |exact Hlocal |reflexivity |exact Hactor
+    eapply (drained_exclusive active I s _ local a2); [exact Hex | |exact Hlocal |reflexivity |exact Hactor
       |exact Hdrained |apply update_same |exact Ho |exact Lf | |].
     - intros y Hy; apply update_other; intros E; subst y; exact (fresh_not_in _ Hy).
     - intros j Hj; apply (Pf j); rewrite <- Emem; apply Rk; left; apply (proj2 (proj2 (proj2 Hsa))); right; exact Hj.
@@ -421,11 +434,11 @@ Proof.
 Qed.
 
 (** ** The lock rule, derived *)
-Theorem spin_release_derived active actor flag I : active actor -> invariant_fragment I -> exclusive active I ->
+Theorem spin_release_derived active actor flag I : active actor -> exclusive active I ->
   block_derivation active (spin_invariant flag I) (drained (EVal (Z.pos actor)) I) (spin_release actor flag) A.Emp.
 Proof. intros; apply BlockPrimitiveRule, BufferedAtomic, release_premise; assumption. Qed.
 
-Theorem exchange_derived active actor flag x I : invariant_fragment I -> ~ In x (A.fv I) ->
+Theorem exchange_derived active actor flag x I : transferable active actor I -> ~ In x (A.fv I) ->
   block_derivation active (spin_invariant flag I) A.Emp (exchange actor flag x) (nl_loop_invariant x I).
 Proof. intros; apply BlockAtomic, exchange_premise; assumption. Qed.
 
@@ -451,7 +464,7 @@ Proof.
   intros H; eapply BlockSequence; [apply BlockLoopRule; eapply BlockSequence; [apply block_assume |exact H] |apply block_assume].
 Qed.
 
-Theorem spin_acquire_derived active actor flag x I : invariant_fragment I -> ~ In x (A.fv I) ->
+Theorem spin_acquire_derived active actor flag x I : transferable active actor I -> ~ In x (A.fv I) ->
   block_derivation active (spin_invariant flag I) A.Emp (spin_acquire actor flag x) I.
 Proof.
   intros HI Hx. assert (HJ : ~ In x (A.fv (spin_invariant flag I))) by (intros H; apply Hx, (spin_invariant_fv flag), H).
@@ -526,7 +539,7 @@ Lemma exchange_modifies actor flag x : C.modifies (spin_acquire actor flag x) = 
 Proof. reflexivity. Qed.
 
 (** The two lock rules, for a family of locks held in one shared resource. *)
-Theorem spin_acquire_family active locks actor flag x I : In (flag, I) locks -> invariant_fragment I ->
+Theorem spin_acquire_family active locks actor flag x I : In (flag, I) locks -> transferable active actor I ->
   ~ In x (A.fv I) -> ~ In x (A.fv (spin_pool locks)) ->
   block_derivation active (spin_pool locks) A.Emp (spin_acquire actor flag x) I.
 Proof.
@@ -535,10 +548,10 @@ Proof.
 Qed.
 
 Theorem spin_release_family active locks actor flag I : In (flag, I) locks -> active actor ->
-  invariant_fragment I -> exclusive active I ->
+  exclusive active I ->
   block_derivation active (spin_pool locks) (drained (EVal (Z.pos actor)) I) (spin_release actor flag) A.Emp.
 Proof.
-  intros Hin Ha HI Hex; eapply spin_family; [exact Hin |apply spin_release_derived; assumption |intros y []].
+  intros Hin Ha Hex; eapply spin_family; [exact Hin |apply spin_release_derived; assumption |intros y []].
 Qed.
 
 (** An unlocked lock beside its resource, all in memory, is a correct start. *)

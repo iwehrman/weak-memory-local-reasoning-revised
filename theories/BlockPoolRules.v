@@ -48,13 +48,6 @@ Definition solo_over (rest : heap) (whole part : solo) : Prop :=
   (forall loc, solo_heap whole loc = heap_override rest (solo_heap part) loc) /\
   (forall loc v, In (loc, v) (solo_buffer part) -> solo_heap part loc <> None).
 
-Lemma buffer_lookup_in b loc v : buffer_lookup b loc = Some v -> In (loc, v) b.
-Proof.
-  induction b as [|[l w] b IH]; cbn; [discriminate |].
-  destruct (buffer_lookup b loc) eqn:E; [intros H; injection H as ->; auto |].
-  destruct (Pos.eq_dec loc l); [intros H; injection H as ->; subst; auto |discriminate].
-Qed.
-
 Lemma solo_over_read rest whole part address v : solo_over rest whole part ->
   solo_read (solo_heap part) (solo_buffer part) address = Some v ->
   solo_read (solo_heap whole) (solo_buffer whole) address = Some v.

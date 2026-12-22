@@ -114,9 +114,9 @@ Proof.
   { destruct (A.fv (spin_invariant flag (equal_cells c d v))) as [|w l] eqn:E; [reflexivity |]. exfalso.
     assert (H : In w (A.fv (spin_invariant flag (equal_cells c d v)))) by (rewrite E; left; reflexivity).
     apply spin_invariant_fv in H; rewrite equal_cells_closed in H; exact H. }
-  eapply BlockSequence; [apply spin_acquire_derived; [apply equal_cells_fragment |rewrite equal_cells_closed; intros []] |].
+  eapply BlockSequence; [apply spin_acquire_derived; [apply invariant_fragment_transferable, equal_cells_fragment |rewrite equal_cells_closed; intros []] |].
   eapply BlockSequence; [apply critical_derived; assumption |].
-  apply spin_release_derived; [exact Ha |apply equal_cells_fragment |apply equal_cells_exclusive].
+  apply spin_release_derived; [exact Ha |apply equal_cells_exclusive].
 Qed.
 
 (** Lock at 1, cells at 2 and 3; one thread per processor. *)

@@ -1921,6 +1921,7 @@ Print Assumptions AtomicBlocks.solo_steps_heap_grows.
 Print Assumptions AtomicBlocks.solo_step_body.
 Print Assumptions AtomicBlocks.solo_steps_body.
 Print Assumptions AtomicBlocks.block_mentions.
+Print Assumptions AtomicBlocks.buffer_lookup_in.
 From WMLR Require BlockReduction.
 Print Assumptions BlockReduction.plug_not_skip.
 Print Assumptions BlockReduction.plug_step.
@@ -1944,11 +1945,15 @@ Print Assumptions BlockReduction.phase_not_skip.
 Print Assumptions BlockReduction.same_flush.
 Print Assumptions BlockReduction.same_local_read.
 Print Assumptions BlockReduction.outside_step.
+Print Assumptions BlockReduction.missing_step.
+Print Assumptions BlockReduction.missing_steps.
 Print Assumptions BlockReduction.inside_view.
 Print Assumptions BlockReduction.related_step.
 Print Assumptions BlockReduction.related_abort.
 Print Assumptions BlockReduction.related_terminal.
 Print Assumptions BlockReduction.block_transition_structured.
+Print Assumptions BlockReduction.block_simulation.
+Print Assumptions BlockReduction.block_execution_structured.
 Print Assumptions BlockReduction.block_reduction.
 From WMLR Require BlockPoolSafety.
 Print Assumptions BlockPoolSafety.block_skip_impossible.
@@ -1981,7 +1986,6 @@ Print Assumptions BlockPoolSafety.block_loop_valid.
 Print Assumptions BlockPoolSafety.block_exists_valid.
 From WMLR Require BlockPoolRules.
 Print Assumptions BlockPoolRules.block_lift_primitive.
-Print Assumptions BlockPoolRules.buffer_lookup_in.
 Print Assumptions BlockPoolRules.solo_over_read.
 Print Assumptions BlockPoolRules.solo_step_project.
 Print Assumptions BlockPoolRules.solo_steps_project.
@@ -2014,6 +2018,7 @@ Print Assumptions SpinLock.cell_resource.
 Print Assumptions SpinLock.spin_free_shape.
 Print Assumptions SpinLock.emp_right_equiv.
 Print Assumptions SpinLock.spatial_whole_equiv.
+Print Assumptions SpinLock.invariant_fragment_transferable.
 Print Assumptions SpinLock.exchange_premise.
 Print Assumptions SpinLock.release_premise.
 Print Assumptions SpinLock.spin_release_derived.
@@ -2054,4 +2059,6 @@ Print Assumptions BlockLimits.zero_cell_read.
 Print Assumptions BlockLimits.flicker_derived.
 Print Assumptions BlockLimits.onlooker_derived.
 Print Assumptions BlockLimits.same_processor_faults.
+Print Assumptions BlockLimits.limit_start.
 Print Assumptions BlockLimits.processors_apart_is_needed.
+Print Assumptions BlockLimits.other_processor_safe.

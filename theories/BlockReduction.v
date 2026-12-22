@@ -59,7 +59,7 @@ Qed.
 Record sibling_view i variables (s : stack) m (s0 : stack) m0 : Prop := {
   view_stack : forall x, ~ In x variables -> s x = s0 x;
   view_buffers : forall j, j <> i -> buffers m j = buffers m0 j;
-  view_heap : forall loc, shared_heap m loc = None -> shared_heap m0 loc = None
+  view_heap : forall loc, shared_heap m loc = None <-> shared_heap m0 loc = None
 }.
 
 Record sibling_effect i variables (s : stack) m (s0 : stack) m0 (s' : stack) m' (s0' : stack) m0' : Prop := {
@@ -78,7 +78,7 @@ Lemma local_read_view i variables s m s0 m0 j address old :
 Proof.
   intros [_ Hb Hh] Hj; destruct address; cbn; try discriminate. rewrite Hb by exact Hj.
   destruct (buffer_lookup (buffers m0 j) p); [eauto |]. intros H.
-  destruct (shared_heap m p) eqn:E; [eauto |]. rewrite (Hh _ E) in H; discriminate.
+  destruct (shared_heap m p) eqn:E; [eauto |]. rewrite (proj1 (Hh _) E) in H; discriminate.
 Qed.
 
 Lemma avoids_processor i p annotation s j : avoids i (C.Prim p annotation) -> p <> C.Common S.Skip ->
@@ -100,13 +100,13 @@ Lemma sibling_step active action c s m c' s' m' :
   program_step active action c (State s m) c' (State s' m') ->
   forall i bfv bmod s0 m0, structured c -> avoids i c -> lock_held active m i ->
   disjoint (C.modifies c) bfv -> disjoint bmod (C.fv c) -> incl bmod bfv ->
-  sibling_view i bmod s m s0 m0 -> ~ block_abort active c (State s0 m0) ->
+  sibling_view i bmod s m s0 m0 ->
   exists s0' m0', block_step active action c (State s0 m0) c' (State s0' m0') /\
     sibling_view i bmod s' m' s0' m0' /\ sibling_effect i bfv s m s0 m0 s' m' s0' m0'.
 Proof.
   intros Hstep; remember (State s m) as a; remember (State s' m') as b.
   revert s m s' m' Heqa Heqb; induction Hstep; intros s1 m1 s1' m1' Ea Eb i0 bfv bmod s0 m0
-    Hstruct Havoid Hheld Dmod Dfv Hincl Hview Hsafe; subst;
+    Hstruct Havoid Hheld Dmod Dfv Hincl Hview; subst;
     try (injection Eb as <- <-).
   - injection Ea as -> ->. inversion Hstruct; subst.
     assert (Hskip : C.Common p0 <> C.Common S.Skip).
@@ -134,7 +134,9 @@ Proof.
     + assert (E : eval_expr s1' address = eval_expr s0 address) by (apply eval_expr_agrees, (agrees_app_left _ _ _ _ Hp)).
       assert (E' : eval_expr s1' rhs = eval_expr s0 rhs) by (apply eval_expr_agrees, (agrees_app_right _ _ _ _ Hp)).
       destruct (local_read m0 i (Z.pos loc)) as [old |] eqn:R.
-      2: { exfalso; apply Hsafe; eapply BlockPrimitiveAbort; [exact H' |apply AbortStore; [assumption |congruence]]. }
+      2: { exfalso; cbn in R. match goal with Hold : local_read _ _ (Z.pos loc) = Some _ |- _ =>
+             cbn in Hold; rewrite Vb in Hold by exact Hne; destruct (buffer_lookup (buffers m0 i) loc); [discriminate |];
+             rewrite (proj2 (Vh loc) R) in Hold; discriminate end. }
       exists s0, (enqueue m0 i loc (eval_expr s0 rhs)); split.
       { eapply BlockPrimitive; [exact H' |econstructor; [assumption |congruence |exact R]]. }
       split; constructor; cbn; auto.
@@ -153,7 +155,6 @@ Proof.
       destruct (IHHstep _ _ _ _ eq_refl eq_refl i0 bfv bmod s0 m0) as (s0' & m0' & Hs & Hv & He); auto.
       * intros x Hx; apply Dmod, in_or_app; auto.
       * intros x Hx Hy; apply (Dfv x Hx), in_or_app; auto.
-      * intros Hf; apply Hsafe; constructor; exact Hf.
       * exists s0', m0'; split; [constructor; exact Hs |auto].
   - exists s0, m0; split; [constructor |split; [exact Hview |constructor; auto]].
   - exists s0, m0; split; [constructor |split; [exact Hview |constructor; auto]].
@@ -163,13 +164,11 @@ Proof.
     destruct (IHHstep _ _ _ _ eq_refl eq_refl i0 bfv bmod s0 m0) as (s0' & m0' & Hs & Hv & He); auto.
     + intros x Hx; apply Dmod, in_or_app; auto.
     + intros x Hx Hy; apply (Dfv x Hx), in_or_app; auto.
-    + intros Hf; apply Hsafe; constructor; exact Hf.
     + exists s0', m0'; split; [constructor; exact Hs |auto].
   - apply structured_parallel_inv in Hstruct; destruct Hstruct as (H1 & H2 & _). cbn in Havoid; destruct Havoid.
     destruct (IHHstep _ _ _ _ eq_refl eq_refl i0 bfv bmod s0 m0) as (s0' & m0' & Hs & Hv & He); auto.
     + intros x Hx; apply Dmod, in_or_app; auto.
     + intros x Hx Hy; apply (Dfv x Hx), in_or_app; auto.
-    + intros Hf; apply Hsafe; apply BlockParallelRightAbort; exact Hf.
     + exists s0', m0'; split; [apply BlockParallelRight; exact Hs |auto].
   - exists s0, m0; split; [constructor |split; [exact Hview |constructor; auto]].
   - exists s0, m0; split; [constructor |split; [exact Hview |constructor; auto]].
@@ -238,39 +237,33 @@ Lemma context_transfer active action k a k' b : context_step active action k a k
   forall i body s m s' m' s0 m0, a = State s m -> b = State s' m' ->
   structured (plug k (block i body)) -> lock_held active m i ->
   sibling_view i (C.modifies body) s m s0 m0 ->
-  ~ block_abort active (plug k (block i body)) (State s0 m0) ->
   exists s0' m0',
     block_step active action (plug k (block i body)) (State s0 m0) (plug k' (block i body)) (State s0' m0') /\
     sibling_view i (C.modifies body) s' m' s0' m0' /\
     sibling_effect i (C.fv body) s m s0 m0 s' m' s0' m0'.
 Proof.
   assert (Hmf : forall body, incl (C.modifies body) (C.fv body)) by (intros body x; apply concurrent_mod_in_fv).
-  induction 1; intros i body s m s' m' s0 m0 Ea Eb Hstruct Hheld Hview Hsafe; cbn [plug] in *.
+  induction 1; intros i body s m s' m' s0 m0 Ea Eb Hstruct Hheld Hview; cbn [plug] in *.
   - inversion Hstruct as [| j body' HB E |c1 c2 H1 H2 E | | |]; subst.
     + exfalso; destruct k; discriminate E.
     + destruct (IHcontext_step i body _ _ _ _ s0 m0 eq_refl eq_refl) as (s0' & m0' & Hs & He); auto.
-      * intros Hf; apply Hsafe; constructor; exact Hf.
       * exists s0', m0'; split; [constructor; exact Hs |exact He].
   - apply structured_parallel_inv in Hstruct; destruct Hstruct as (H1 & H2 & _).
     destruct (IHcontext_step i body _ _ _ _ s0 m0 Ea Eb) as (s0' & m0' & Hs & He); auto.
-    + intros Hf; apply Hsafe; constructor; exact Hf.
     + exists s0', m0'; split; [constructor; exact Hs |exact He].
   - apply structured_parallel_inv in Hstruct; destruct Hstruct as (H1 & H2 & P & D1 & D2). subst.
     destruct (sibling_side_conditions _ _ _ _ P D1 D2) as (A & E1 & E2).
     destruct (sibling_step _ _ _ _ _ _ _ _ H i (C.fv body) (C.modifies body) s0 m0)
       as (s0' & m0' & Hs & He); auto.
-    + intros Hf; apply Hsafe, BlockParallelRightAbort, Hf.
     + exists s0', m0'; split; [apply BlockParallelRight; exact Hs |exact He].
   - subst; injection Eb as <- <-; exists s0, m0; split; [constructor |split; [exact Hview |constructor; auto]].
   - apply structured_parallel_inv in Hstruct; destruct Hstruct as (H1 & H2 & _).
     destruct (IHcontext_step i body _ _ _ _ s0 m0 Ea Eb) as (s0' & m0' & Hs & He); auto.
-    + intros Hf; apply Hsafe, BlockParallelRightAbort, Hf.
     + exists s0', m0'; split; [apply BlockParallelRight; exact Hs |exact He].
   - apply structured_parallel_inv in Hstruct; destruct Hstruct as (H1 & H2 & P & D1 & D2). subst.
     destruct (sibling_side_conditions _ _ _ _ (apart_sym _ _ P) D2 D1) as (A & E1 & E2).
     destruct (sibling_step _ _ _ _ _ _ _ _ H i (C.fv body) (C.modifies body) s0 m0)
       as (s0' & m0' & Hs & He); auto.
-    + intros Hf; apply Hsafe; constructor; exact Hf.
     + exists s0', m0'; split; [constructor; exact Hs |exact He].
   - subst; injection Eb as <- <-; exists s0, m0; split; [constructor |split; [exact Hview |constructor; auto]].
 Qed.
@@ -421,6 +414,24 @@ Proof.
     + right; exists (CRight lhs k), i, body; auto.
 Qed.
 
+(** An address with neither a cell nor a buffered write stays that way: a
+    store needs an old value to overwrite. *)
+Definition missing (state : solo) loc : Prop :=
+  solo_heap state loc = None /\ forall v, ~ In (loc, v) (solo_buffer state).
+
+Lemma missing_step c a c' b : solo_step c a c' b -> forall loc, missing a loc -> missing b loc.
+Proof.
+  induction 1 as [p annotation a b Hprim |c s h loc v b | | | | |]; intros l Hl; auto.
+  - destruct Hprim; try exact Hl. destruct Hl as [Hh Hb]; cbn in *; split; [exact Hh |].
+    intros w Hin; apply in_app_iff in Hin; destruct Hin as [Hin |[E |[]]]; [exact (Hb w Hin) |injection E as <- <-].
+    destruct (buffer_lookup b loc) eqn:L; [eapply Hb, buffer_lookup_in, L |congruence].
+  - destruct Hl as [Hh Hb]; cbn in *; split; cbn.
+    + unfold heap_update; destruct (Pos.eq_dec l loc) as [-> |]; [exfalso; apply (Hb v); auto |exact Hh].
+    + intros w Hin; apply (Hb w); auto.
+Qed.
+
+Lemma missing_steps c a c' b : solo_steps c a c' b -> forall loc, missing a loc -> missing b loc.
+Proof. induction 1; [auto |intros l Hl; apply IHsolo_steps; eapply missing_step; eassumption]. Qed.
 Lemma inside_view i body r u s m s0 m0 :
   (forall j, j <> i -> buffers m j = buffers m0 j) ->
   solo_steps body (Solo s0 (shared_heap m0) []) r u -> same_solo (Solo s (shared_heap m) (buffers m i)) u ->
@@ -428,16 +439,16 @@ Lemma inside_view i body r u s m s0 m0 :
 Proof.
   intros Hb Hrun (Hs & Hh & _); cbn in *; constructor; [|exact Hb |].
   - intros x Hx; rewrite Hs. apply (proj2 (proj2 (solo_steps_unmodified _ _ _ _ Hrun)) x Hx).
-  - intros l Hl; rewrite Hh in Hl. exact (solo_steps_heap_grows _ _ _ _ Hrun _ Hl).
+  - intros addr; rewrite Hh. split; [exact (solo_steps_heap_grows _ _ _ _ Hrun _)|]. intros Hnone. exact (proj1 (missing_steps _ _ _ _ Hrun addr (conj Hnone (fun v H => H)))).
 Qed.
 
 Theorem related_step active c s m c0 s0 m0 c' s' m' :
-  related active c s m c0 s0 m0 -> structured c0 -> ~ block_abort active c0 (State s0 m0) ->
+  related active c s m c0 s0 m0 -> structured c0 ->
   step active c (State s m) c' (State s' m') ->
   exists c0' s0' m0', related active c' s' m' c0' s0' m0' /\
     ((c0' = c0 /\ s0' = s0 /\ m0' = m0) \/ block_transition active c0 s0 m0 c0' s0' m0').
 Proof.
-  intros Hrel Hstruct Hsafe Hstep; destruct (state_step_program_or_flush _ _ _ _ _ _ _ Hstep)
+  intros Hrel Hstruct Hstep; destruct (state_step_program_or_flush _ _ _ _ _ _ _ Hstep)
     as [(action & Hprogram) |(-> & -> & Hflush)].
   - destruct Hrel as [c s m s0 m0 Hsame Hf Hf0 |k i body hole r u s m s0 m0 Hact Hf0 He0 Hheld Hbody Hothers Hrun Hsame Hphase].
     + destruct (outside_step _ _ _ _ _ _ Hprogram _ _ _ _ s0 m0 eq_refl eq_refl Hstruct Hsame Hf Hf0)
@@ -472,7 +483,7 @@ Proof.
            exists annotation, u, h; split; [replace b with (@nil (location * value)) in Hrun by congruence; exact Hrun |].
            split; [exact Hs |]. split; [exact Hh |]. split; [|intros j Hj; exact Hj].
            intros j; cbn; destruct (Pos.eq_dec j i) as [-> |Hj]; [congruence |auto].
-      * destruct (context_transfer _ _ _ _ _ _ Hctx i body _ _ _ _ s0 m0 eq_refl eq_refl Hstruct Hheld Hview Hsafe)
+      * destruct (context_transfer _ _ _ _ _ _ Hctx i body _ _ _ _ s0 m0 eq_refl eq_refl Hstruct Hheld Hview)
           as (s0' & m0' & Hs & [Vs Vb Vh] & [Es Eh Eh0 Ek Ek0 Eb Eb0]).
         exists (plug k' (block i body)), s0', m0'; split; [|right; left; eauto].
         destruct (solo_steps_sees (C.fv body) _ _ _ _ (Solo s0' (shared_heap m0') []) Hrun (incl_refl _))
@@ -552,32 +563,46 @@ Inductive block_execution active : nat -> C.command -> stack -> memory -> C.comm
 | BlockExecutionNext n c s m c' s' m' c'' s'' m'' : block_transition active c s m c' s' m' ->
     block_execution active n c' s' m' c'' s'' m'' -> block_execution active (S n) c s m c'' s'' m''.
 
-Definition block_program_safe active n c s m : Prop :=
-  forall k c' s' m', k <= n -> block_execution active k c s m c' s' m' -> ~ block_abort active c' (State s' m').
-
 Lemma block_transition_structured active c s m c' s' m' : block_transition active c s m c' s' m' ->
   structured c -> structured c'.
 Proof. intros [[action H] |(-> & _)]; [eapply block_step_structured; exact H |auto]. Qed.
 
-(** The reduction theorem. If the block program does not fault, every
-    machine execution has a related block execution, no longer than itself. *)
-Theorem block_reduction active n c s m c' s' m' :
+(** The reduction theorem. Every finite machine execution has a related block
+    execution, no longer than itself, whether or not the program can fault. *)
+Theorem block_simulation active n c s m c' s' m' :
   execution active n c s m c' s' m' -> forall c0 s0 m0,
-  related active c s m c0 s0 m0 -> structured c0 -> block_program_safe active n c0 s0 m0 ->
+  related active c s m c0 s0 m0 -> structured c0 ->
+  exists k c0' s0' m0', k <= n /\ block_execution active k c0 s0 m0 c0' s0' m0' /\
+    related active c' s' m' c0' s0' m0'.
+Proof.
+  induction 1; intros c0 s0 m0 Hrel Hstruct.
+  - exists 0, c0, s0, m0; split; [lia |split; [constructor |exact Hrel]].
+  - destruct (related_step _ _ _ _ _ _ _ _ _ _ Hrel Hstruct H) as (c1 & s1 & m1 & Hrel' & [(-> & -> & ->) |Hmove]).
+    + destruct (IHexecution _ _ _ Hrel' Hstruct) as (k & d & v & q & Hk & Hrest).
+      exists k, d, v, q; split; [lia |exact Hrest].
+    + destruct (IHexecution _ _ _ Hrel' (block_transition_structured _ _ _ _ _ _ _ Hmove Hstruct))
+        as (k & d & v & q & Hk & Hrun & Hr).
+      exists (S k), d, v, q; split; [lia |split; [econstructor; eassumption |exact Hr]].
+Qed.
+
+Definition block_program_safe active n c s m : Prop :=
+  forall k c' s' m', k <= n -> block_execution active k c s m c' s' m' -> ~ block_abort active c' (State s' m').
+
+Lemma block_execution_structured active n c s m c' s' m' : block_execution active n c s m c' s' m' ->
+  structured c -> structured c'.
+Proof. induction 1; [auto |intros Hc; apply IHblock_execution; eapply block_transition_structured; eassumption]. Qed.
+
+(** So a program that is safe with its blocks as single steps is safe on the
+    machine. *)
+Corollary block_reduction active n c s m c' s' m' c0 s0 m0 :
+  execution active n c s m c' s' m' -> related active c s m c0 s0 m0 -> structured c0 ->
+  block_program_safe active n c0 s0 m0 ->
   ~ abort active c' (State s' m') /\
   exists k c0' s0' m0', k <= n /\ block_execution active k c0 s0 m0 c0' s0' m0' /\
     related active c' s' m' c0' s0' m0'.
 Proof.
-  induction 1; intros c0 s0 m0 Hrel Hstruct Hsafe.
-  - split; [intros Hbad; eapply (Hsafe 0); [lia |constructor |eapply related_abort; eassumption] |].
-    exists 0, c0, s0, m0; split; [lia |split; [constructor |exact Hrel]].
-  - destruct (related_step _ _ _ _ _ _ _ _ _ _ Hrel Hstruct (Hsafe 0 _ _ _ ltac:(lia) (BlockExecutionDone _ _ _ _)) H)
-      as (c1 & s1 & m1 & Hrel' & [(-> & -> & ->) |Hmove]).
-    + destruct (IHexecution _ _ _ Hrel' Hstruct) as (Hok & k & Hrest).
-      { intros k d v q Hk; apply Hsafe; lia. }
-      split; [exact Hok |]. destruct Hrest as (d & v & q & Hk & Hrest); exists k, d, v, q; split; [lia |exact Hrest].
-    + destruct (IHexecution _ _ _ Hrel' (block_transition_structured _ _ _ _ _ _ _ Hmove Hstruct)) as (Hok & k & Hrest).
-      { intros k d v q Hk Hrun; apply (Hsafe (S k)); [lia |econstructor; eassumption]. }
-      split; [exact Hok |]. destruct Hrest as (d & v & q & Hk & Hrun & Hr).
-      exists (S k), d, v, q; split; [lia |split; [econstructor; eassumption |exact Hr]].
+  intros Hrun Hrel Hstruct Hsafe.
+  destruct (block_simulation _ _ _ _ _ _ _ _ Hrun _ _ _ Hrel Hstruct) as (k & d & v & q & Hk & Hexec & Hrel').
+  split; [|exists k, d, v, q; auto].
+  intros Hbad; exact (Hsafe k d v q Hk Hexec (related_abort _ _ _ _ _ _ _ Hrel' (block_execution_structured _ _ _ _ _ _ _ _ Hexec Hstruct) Hbad)).
 Qed.

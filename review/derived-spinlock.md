@@ -1,8 +1,8 @@
 # A spinlock derived from the memory model
 
 Status: proved in Rocq, reviewed by Codex in `derived-spinlock-review.md`, and
-strengthened as that review suggested. The report and README do not mention it
-yet.
+strengthened as that review suggested. The report covers it in Section 9.3 and
+Appendix I.
 
 ## Result
 

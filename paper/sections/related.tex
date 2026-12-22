@@ -23,8 +23,10 @@ in the dissertation's sense, attached to a single update. Its central idea
 is a \emph{fiction of sequential consistency}: a library that synchronizes
 enough gets a specification from which its clients reason in ordinary
 separation logic. The dissertation's logic has nothing comparable. They
-also verify a spin lock whose release is a plain buffered store, which is
-still out of reach here (Section~\ref{sec:open}). Jacobs~\cite{jacobs14}
+also verify a spin lock whose release is a plain buffered store, years before
+the one in Section~\ref{sec:spinlock}. The two arguments differ in style: the
+one here is first-order, and the order of writes is carried by the temporal
+conjunction. Jacobs~\cite{jacobs14}
 proposed ``TSO spaces'' for separation logic with a related aim.
 
 \paragraph{Elsewhere.}
@@ -46,8 +48,8 @@ with a frame rule, and a soundness proof checked end to end against an operation
 machine. Section~\ref{sec:trilemma}'s conflict between temporal framing,
 units and ownership transfer does not depend on TSO and may be of use to
 anyone designing a logic with a sequential conjunction. What it lacks is
-what the later logics were built to provide. A program that updates a cell
-under the lock and then reads a flag without it needs the lock rules and
-the rules of Section~\ref{sec:daring} in one proof, and the two are still
-separate judgments. Nor is there a way for a library to hide the memory
-model from its clients, as iCAP-TSO does.
+what the later logics were built to provide. The spinlock of
+Section~\ref{sec:spinlock} does let its clients work inside the critical
+section almost as if there were no buffers, but this is a pair of derived rules for
+one lock. There is no general way for a library to hide its state and the
+memory model from its clients, as iCAP-TSO has.

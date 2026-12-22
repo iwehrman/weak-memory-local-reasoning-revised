@@ -60,19 +60,22 @@ The machine, the assertion language, the three frame rules and the
 concurrency rule are all retained, some with new side conditions. So is
 nearly all of the assertion algebra, once the dissertation's third
 conjunction is read as one division of memory in place of two
-(Section~\ref{sec:changes}). There are three additions:
+(Section~\ref{sec:changes}). There are four additions:
 \begin{itemize}[nosep]
   \item a sound proof system for entailment between assertions, which is
         enough for nearly all of the larger derivations here
         (Section~\ref{sec:assertion-rules});
   \item worked examples, among them the dissertation's own message-passing
         program and named locks built on the single global lock
-        (Section~\ref{sec:proofs}); and
+        (Section~\ref{sec:proofs});
   \item a separate calculus for programs that share memory without the
         lock. It proves the fenced simplification of Dekker's algorithm
         with which the dissertation opens, and a message-passing program
         with no fence, which is correct because a processor's writes reach
-        the heap in order (Section~\ref{sec:daring}).
+        the heap in order (Section~\ref{sec:daring}); and
+  \item lock rules, derived in that calculus, for a spinlock that is
+        released by an ordinary buffered store
+        (Section~\ref{sec:spinlock}).
 \end{itemize}
 
 \medskip

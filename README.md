@@ -39,6 +39,11 @@ dissertation but has forgotten the details.
   replacement. It proves the dissertation's opening example, a fenced
   simplification of Dekker's algorithm: no execution ends with both
   threads having read 0, and without the fences one does.
+- **A real spinlock, derived.** The usual x86 spinlock acquires with an
+  atomic exchange loop and releases with one plain buffered store. Its lock
+  rules are theorems of the second calculus, extended with a rule for short
+  locked blocks. Temporal conjunction carries the argument: whoever sees the
+  release sees everything written before it.
 - **A use for write order.** The same calculus proves message passing with
   no lock and no fence: a reader that sees the flag sees the data. The
   proof depends on the order in which the writes reach memory. Temporal
@@ -66,7 +71,7 @@ make check
 
 `make` compiles everything listed in `_CoqProject`. `make check` also runs
 the independent kernel checker over [`theories/Audit.v`](theories/Audit.v),
-which prints the assumptions of 1,679 theorems. Every one is reported as
+which prints the assumptions of 1,832 theorems. Every one is reported as
 closed under the global context: there are no axioms and no admitted
 proofs.
 
@@ -81,7 +86,7 @@ tectonic paper/weak-memory-local-reasoning-revised.tex
 | Path | Contents |
 | --- | --- |
 | [`paper/`](paper) | The report, in LaTeX, with a built PDF. |
-| [`theories/`](theories) | The Rocq development: 240 files, about 37,000 lines. |
+| [`theories/`](theories) | The Rocq development: 248 files, about 40,000 lines. |
 | [`notes/`](notes) | Design notes. [`current-calculus.md`](notes/current-calculus.md) compares the repaired lock calculus with the dissertation rule by rule (it predates the second calculus for unlocked access, which is described in Section 9 of the report), and [`paper-theorem-index.md`](notes/paper-theorem-index.md) maps the report's claims to theorems. |
 | [`review/`](review) | The working record: checkpoint reports, review requests and responses, kept as written. |
 | [`scripts/`](scripts) | Bounded searches that were used to look for counterexamples before attempting general proofs. |
@@ -102,6 +107,8 @@ Some entry points into `theories/`:
 | The lock-free calculus, soundness and adequacy | [`BufferedPoolCandidate.v`](theories/BufferedPoolCandidate.v), [`BufferedPoolCalculus.v`](theories/BufferedPoolCalculus.v) |
 | Fenced Dekker | [`BufferedDekkerDerivation.v`](theories/BufferedDekkerDerivation.v), [`BufferedDekkerAdequacy.v`](theories/BufferedDekkerAdequacy.v) |
 | Unfenced message passing | [`WriteOrder.v`](theories/WriteOrder.v), [`UnfencedMessagePassing.v`](theories/UnfencedMessagePassing.v), [`UnfencedMessagePassingAdequacy.v`](theories/UnfencedMessagePassingAdequacy.v) |
+| Locked blocks run as single steps | [`BlockReduction.v`](theories/BlockReduction.v), [`BlockPoolCalculus.v`](theories/BlockPoolCalculus.v) |
+| The spinlock with a buffered release | [`SpinLock.v`](theories/SpinLock.v), [`SpinLockClient.v`](theories/SpinLockClient.v), [`BlockLimits.v`](theories/BlockLimits.v) |
 | The temporal frame rule across a release | [`TemporalFrameApart.v`](theories/TemporalFrameApart.v), [`TemporalFrameAddresses.v`](theories/TemporalFrameAddresses.v) |
 | Named locks and the mailbox | [`NamedLockRules.v`](theories/NamedLockRules.v), [`MailboxDerivation.v`](theories/MailboxDerivation.v), [`MailboxAdequacy.v`](theories/MailboxAdequacy.v) |
 
@@ -110,8 +117,9 @@ Some entry points into `theories/`:
 The development covers Chapter 4 of the dissertation, the concurrent
 logic. Not covered:
 
-- mixing locked and unlocked access to shared state in one program: the
-  two calculi are separate;
+- one calculus for everything: the second calculus allows short locked blocks
+  beside unlocked access, but it does not include the first calculus's
+  reasoning about whole critical sections;
 - allocation, recursive predicates, permissions and the other extensions
   of Chapter 5;
 - a soundness proof for the sequential logic of Chapter 3.

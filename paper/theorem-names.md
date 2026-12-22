@@ -87,3 +87,9 @@ appear in `theories/Audit.v`.
 | The six atomic premises of the Dekker proof | `buffered_dekker_store0_premise` and its companions |
 | Message passing without fences: the two threads | `mp_writer_derived`, `mp_reader_derived` |
 | The same proof with `*` fails and with `◁` succeeds | `mp_spatial_load_refuted`, `mp_temporal_derived` |
+| The spinlock rules for a family of locks | `spin_acquire_family`, `spin_release_family` |
+| Fragment assertions survive a change of owner | `invariant_fragment_transferable` |
+| Safety with single-step blocks gives safety on the machine | `block_reduction` |
+| An unlocked lock beside its resource satisfies the invariant | `spin_initialize` |
+| Releasing with writes still buffered | `drained_release`, `drained_store`, `drained_spatial` |
+| The spinlock example: critical section, thread and program | `critical_derived`, `bump_derived`, `client_derived` |

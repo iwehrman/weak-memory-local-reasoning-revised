@@ -669,3 +669,68 @@ of the result both restores $J$ and gives the reader $q$, so the premise of
 the second load by the spatial frame rule. The premises are proved by the
 same checked computation as for Dekker, here over seven shapes of the
 invariant.
+
+\section{The spinlock}
+\label{app:spinlock}
+
+\paragraph{Which programs.}
+The simulation of Section~\ref{sec:spinlock} covers a program when:
+\begin{itemize}[nosep]
+  \item $\clock$ and $\cunlock$ occur only in blocks $\cblock{i}{c}$, where
+    $i$ is a constant and $c$ is a sequential command, possibly with choices
+    and loops, all of it on processor $i$ and with no lock inside; and
+  \item at each parallel composition, neither side modifies a register that
+    the other uses, and neither side uses a processor on which the other has a
+    block. The labels of commands beside a block must be constants too.
+\end{itemize}
+Every derivable program satisfies these conditions, so they are not extra
+hypotheses of adequacy. The simulation holds whether or not the program can
+abort. An abort inside a block, or beside one that is under way, corresponds
+to an abort of the program with single-step blocks, so if that program is safe
+the original is too (\rocq{block_reduction}).
+
+\paragraph{The conditions on $I$.}
+Each has a simple example behind it. Neither example has been mechanized.
+\begin{itemize}[nosep]
+  \item \emph{Release needs $I \fsep I$ to be contradictory.} Take
+    $I = \femp$, which every thread can claim. A thread that never acquired the lock can then issue
+    $\cstore{l}{0}$ when the lock is already free. If the flag is $0$ in the
+    heap with another $0$ pending, neither disjunct of $\mathit{Spin}(l,I)$
+    describes it: one needs a flushed $1$, and the other a $1$ before the
+    pending $0$. When $I$ cannot be held twice, holding it shows that the lock
+    is held and the flag is $1$.
+  \item \emph{Acquire needs $I$ to survive a change of owner.} Take
+    $I = \fbar{2}$ and let processor $1$ acquire. The rule would give
+    processor $1$ the assertion that processor $2$'s writes have drained, and
+    with it processor $2$'s completeness mark. A block can earn only the mark
+    of the processor that runs it.
+\end{itemize}
+A program can start with the lock free: if $I$ is in the fragment, then
+$l \fcell 0 \fsep I$ entails $\mathit{Spin}(l,I)$.
+
+\paragraph{Releasing early.}
+The precondition of release follows from $I$ itself, and also from $I$ with
+some writes still buffered. For cells,
+\[
+  l' \fcell v \fseq l' \fwrite{i} w \;\vdash_a\;
+    (l' \fcell w) \fseqri \fbar{i},
+  \qquad
+  (P \fseqri \fbar{i}) \fsep (Q \fseqri \fbar{i}) \;\vdash_a\;
+    (P \fsep Q) \fseqri \fbar{i} .
+\]
+
+\paragraph{The example.}
+The lock protects $I = \exists v \st a \fcell v \fsep b \fcell v$. The thread
+on processor $i$, with its own registers $x$, $y$ and $z$, runs
+\[
+  \mathit{acquire}_i(l,x);\ \cload{y}{a}_i;\ \cload{z}{b}_i;\
+  \cassert{y = z}_i;\ \cstore{a}{y + 1}_i;\ \cstore{b}{y + 1}_i;\
+  \mathit{release}_i(l) .
+\]
+Its specification is $\bspec{\mathit{Spin}(l,I)}{\femp}{-}{\femp}$. Just before
+the release both stores may still be pending, and the laws above give
+$I \fseqri \fbar{i}$. From a heap where $l$, $a$ and $b$ are $0$, with empty
+buffers and the lock free, no execution of two such threads on processors $1$
+and $2$ aborts. The two cells may differ in the heap for a moment, while one
+write has flushed and the other has not, but no thread that holds the lock
+sees them differ.

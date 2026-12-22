@@ -40,9 +40,10 @@ for the machine. Ownership moves only when the lock is acquired or
 released, and the temporal frame rule gains one side condition, which the
 read above satisfies. The assertion language and nearly all of its algebra
 survive. A separate calculus covers programs that share memory without the
-lock, and proves the dissertation's opening example, a fenced
-simplification of Dekker's algorithm. This report is written for a reader
-who knew the dissertation but has forgotten its details.
+lock. It proves the dissertation's opening example, a fenced simplification
+of Dekker's algorithm, and it derives the usual lock rules for an x86
+spinlock whose release is a single buffered store. This report is written
+for a reader who knew the dissertation but has forgotten its details.
 \end{abstract}
 
 \input{sections/intro}

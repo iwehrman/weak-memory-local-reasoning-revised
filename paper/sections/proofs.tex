@@ -178,7 +178,9 @@ rules, given a scratch register that does not occur in $J$:
 The premise on release says that $I_l$ cannot be held twice, which is how a
 thread holding $I_l$ knows the flag is set. This is the lock rule of
 concurrent separation logic, recovered inside a logic with a single global
-lock. Between a named acquire and its release the global lock is free.
+lock. Between a named acquire and its release the global lock is free. The
+release takes it again, which a real spinlock would not do;
+Section~\ref{sec:spinlock} removes that step in the other calculus.
 
 The client is a mailbox guarded by a named lock. A producer writes a
 message of $K$ cells with ordinary stores and no fence, takes the named

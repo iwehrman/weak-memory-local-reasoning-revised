@@ -11,6 +11,9 @@
 %% The lock-free judgment of Section~\ref{sec:daring}.
 \newcommand{\bspec}[4]{\ensuremath{#1\,\Vdash\,\set{#2}\;#3\;\set{#4}}}
 
+%% A locked block: lock_i; c; unlock_i, treated as one step.
+\newcommand{\cblock}[2]{\ensuremath{\langle\, #2 \,\rangle_{#1}}}
+
 %% Rule names in running text.
 \newcommand{\rn}[1]{\textsc{#1}}
 

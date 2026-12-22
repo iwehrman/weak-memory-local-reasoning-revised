@@ -66,7 +66,8 @@ that happen between steps. The soundness proof assigns each such flush to
 the invariant, the thread or the frame, and uses the fact that assertions
 are closed under flushing.
 
-With \rn{atomic} the judgment has sixteen rules: the structural rules, the
+With \rn{atomic} the judgment has sixteen rules, to which
+Section~\ref{sec:spinlock} adds two: the structural rules, the
 spatial frame rule, the concurrency rule, and axioms for cells the thread
 owns outright. It is sound and adequate for the machine
 (\rocq{buffered_calculus_sound}, \rocq{buffered_derivation_adequacy}), for
@@ -128,10 +129,109 @@ cells are different, which the final stage of the invariant needs. With
 addresses held in variables, $\fseq$ would need those inequalities stated
 separately.
 
+\subsection{A spinlock with a buffered release}
+\label{sec:spinlock}
+The named locks of Section~\ref{sec:proofs} take the global lock to acquire
+and again to release. A spinlock on x86 needs it only to acquire, and then
+only for the length of one atomic exchange. Write $\cblock{i}{c}$ for
+$\cseq{\clock_i}{\cseq{c}{\cunlock_i}}$. Then
+\begin{align*}
+  \mathit{acquire}_i(l,x) \;&=\;\;
+    \cassign{x}{1}_i;\ \opwhile\ x = 1\ \opdo\
+    \cblock{i}{\cseq{\cload{x}{l}_i}{\cstore{l}{1}_i}} \\
+  \mathit{release}_i(l) \;&=\;\; \cstore{l}{0}_i
+\end{align*}
+The release is one ordinary store with no fence. When it executes, writes
+made in the critical section may still be in the buffer, and the $0$ joins
+the queue behind them. The lock is correct because the buffer is first in,
+first out: another processor that can see the $0$ can see everything written
+before it.
+
+\paragraph{Locked blocks.}
+This program uses the lock in one place and an unlocked store to the same
+cell in another. Two rules extend the judgment $\bspec{J}{P}{c}{Q}$ to such
+programs:
+\[
+  \inferrule*[right=block]
+    {\langle J \fsep P \rangle\; \cblock{i}{c}\; \langle J \fsep Q \rangle}
+    {\bspec{J}{P}{\cblock{i}{c}}{Q}}
+  \qquad
+  \inferrule*[right=frame-inv]
+    {\bspec{J}{P}{c}{Q} \\ \mod{c} \cap \fv{R} = \nil}
+    {\bspec{J \fsep R}{P}{c}{Q}}
+\]
+The premise of \rn{block} is read as for \rn{atomic}, with a run of the whole
+block in place of one step. The body runs alone, starting with its buffer
+empty and ending when its buffer has drained, and the thread may gain its
+own completeness mark. \rn{frame-inv} lets each part of the shared state be
+verified by itself.
+
+Running the body alone needs justification, because the machine does not do
+so. While processor $i$ holds the lock, the others can still issue stores
+into their own buffers, assign registers and fence empty buffers. A theorem
+about the machine closes the gap. For programs in which the lock is used only
+in such blocks, every finite execution is matched by one, no longer, in which
+each block is a single step (\rocq{block_simulation};
+Appendix~\ref{app:spinlock} gives the conditions). The other processors'
+steps are moved to before the block, which cannot notice them, since it sees
+only the heap and its own buffer. The extended judgment is then sound and
+adequate for the original machine (\rocq{block_calculus_sound},
+\rocq{block_derivation_adequacy}).
+
+\paragraph{The lock rules.}
+For a lock protecting $I$, the invariant is
+\[
+  \mathit{Spin}(l,I) \;=\; l \fcell 1 \;\disj\;
+  \exists p \st \bigl(l \fcell 1 \fsep (I \fseqri \fbar{p})\bigr)
+     \fseq l \fwrite{p} 0 .
+\]
+Either the lock is held, or some processor $p$ has released it. Its $0$ may
+still be in the buffer, and $I$ was left behind \emph{before} that write. The
+assertion $I \fseqri \fbar{p}$ says that $I$ holds once $p$'s earlier writes
+have reached the heap; it is the precondition in the dissertation's backward
+rule for $\cfence_p$ (Figure~\ref{fig:derived}). If an exchange reads $0$,
+that write has flushed. By the meaning of $\fseq$, everything $p$ wrote
+earlier has then flushed too, and the acquirer receives $I$. The derived
+rules are
+\[
+  \bspec{\mathit{Spin}(l,I)}{\femp}{\mathit{acquire}_i(l,x)}{I}
+  \qquad\quad
+  \bspec{\mathit{Spin}(l,I)}{I \fseqri \fbar{i}}{\mathit{release}_i(l)}{\femp}
+\]
+(\rocq{spin_acquire_derived}, \rocq{spin_release_derived}). They are the
+rules of concurrent separation logic with one improvement. The releaser need
+not wait for its own writes: where it would have had to fence to establish
+$I$, it may release instead, and the order of the buffer does the work of the
+fence. With \rn{frame-inv} the rules extend to any finite family of such
+locks, as in Section~\ref{sec:proofs}.
+
+The rules put some conditions on $I$. To release, $I \fsep I$ must be
+contradictory, as for named locks. To acquire, $I$ must still hold when the
+same memory passes to a thread that has only its own completeness mark.
+Every assertion in the fragment of Section~\ref{sec:calculus} does, but
+$\fbar{2}$, for example, does not: processor~$1$ cannot be given
+processor~$2$'s mark.
+
+As an example, two threads each acquire the lock, assert that two cells are
+equal, store a new value to both and release. The critical section is proved
+almost as in ordinary separation logic, and no execution of the whole program aborts
+(\rocq{client_never_faults}).
+
 \subsection{Limits}
-The two
-judgments are separate: a program cannot yet take the lock in one place and
-use \rn{atomic} in another, and it is not known how to combine them.
+\label{sec:unlocked-limits}
+The extended judgment uses the lock only in blocks. It does not include the
+lock calculus of Section~\ref{sec:calculus}, whose critical sections may
+transfer ownership at $\clock$ and $\cunlock$ and use the temporal frame
+rules, and proofs from the two cannot be combined freely. The premise of
+\rn{block} is semantic, and is proved by hand for each body.
+
+The concurrency rule has a further condition: a thread with a block on
+processor $i$ may not run beside a thread that uses processor $i$. The lock
+does not stop the holder's own processor, so a second thread there can read
+values that the block has buffered and is about to overwrite. Without the
+condition one can derive a specification for a program that aborts
+(\rocq{processors_apart_is_needed}). With the second thread on another
+processor the same program is safe (\rocq{other_processor_safe}).
 
 A load or store cannot move a cell from the invariant to a thread that
 has no completeness mark. Owning a cell requires a mark, and these steps

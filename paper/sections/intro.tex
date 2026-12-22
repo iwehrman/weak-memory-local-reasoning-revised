@@ -112,8 +112,9 @@ restricted form, in a separate judgment for programs that take no lock, and
 uses it to prove the fenced simplification of Dekker's algorithm with
 which the dissertation opens. It also proves message passing with no lock
 and no fence, which is correct on this machine because a processor's writes
-reach the heap in order. The strong temporal conjunction states that order,
-and the proof depends on it.
+reach the heap in order. The proof depends on that order. Temporal
+conjunction expresses it, and the strong form says in addition that the
+cells are different.
 
 \medskip
 This report is for a reader who knew the original dissertation but has

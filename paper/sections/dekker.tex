@@ -121,10 +121,12 @@ and the lock free, no execution aborts, and every terminating execution
 that ends with $r_1 = 1$ ends with $r_2 = 1$. Some execution does end that
 way (\rocq{mp_unfenced_sees_flag}).
 
-This is what the strong temporal conjunction is good for: it lets an
-invariant tell a second processor in what order the first one's writes
-arrive. Since $d$ and $f$ are different addresses, $\fseq$ would serve here
-as well, by the introduction rule of Section~\ref{sec:assertion-rules}.
+The order comes from the temporal half of the conjunction, and $\fseq$
+would serve here as well, since $d$ and $f$ are distinct constants
+(Section~\ref{sec:assertion-rules}). The strong form also says that the
+cells are different, which the final stage of the invariant needs. With
+addresses held in variables, or a message of many cells, $\fseq$ would need
+those inequalities stated separately.
 
 \subsection{Limits}
 The two

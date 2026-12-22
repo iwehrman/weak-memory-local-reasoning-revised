@@ -41,8 +41,9 @@ dissertation but has forgotten the details.
   threads having read 0, and without the fences one does.
 - **A use for write order.** The same calculus proves message passing with
   no lock and no fence: a reader that sees the flag sees the data. The
-  strong temporal conjunction states the order in which the writes reach
-  memory, and the spatial conjunction is too weak.
+  proof depends on the order in which the writes reach memory. Temporal
+  conjunction expresses that order, its strong form adds that the cells
+  are different, and the spatial conjunction loses the order.
 - **A proof system for assertions.** 52 rules, proved sound. Completeness
   is not claimed.
 - **Worked examples**, all derived in the calculus: a store followed by a

@@ -101,10 +101,12 @@ older state of the same cell, as the store axiom's own postcondition does.
 Framing $R$ across the transfer then hands the thread a stale copy of a
 cell it no longer owns.
 
-So four things cannot all be kept: the unrestricted temporal frame rule,
-the right-unit law, transfer-out contracts ending in $\femp$, and
-overlapping temporal history. A sound logic must give one up, and the
-choice determines its character:
+So, given consequence, four things cannot all be kept: the unrestricted
+temporal frame rule, the right-unit law, transfer-out contracts ending in
+$\femp$, and an earlier history that is compatible with the precondition and
+that the transfer makes false. Overlap alone does no harm if it is confined
+to cells that are never given away. A sound logic must give one of the four
+up, and the choice determines its character:
 \begin{itemize}[nosep]
   \item \emph{No transfer out.} Cells may be taken from the invariant and
         never returned. This is sound and useless for a shared container.
@@ -115,14 +117,15 @@ choice determines its character:
   \item \emph{Transfer leaves a mark.} Return an explicit tombstone
         assertion instead of $\femp$. The algebra survives; every later
         specification carries the tombstones.
-  \item \emph{Restrict the frame.} Forbid temporal frames that overlap the
-        cells being given away. Everything else is kept.
+  \item \emph{Restrict the frame.} Forbid temporal frames that could overlap
+        the cells being given away. Everything else is kept.
 \end{itemize}
 The first two were built and abandoned during this work. The repaired calculus takes the fourth.
 Proposition~\ref{prop:trilemma} shows that some restriction of this kind is
 needed, and the derivations above supply histories that do become false
 after a transfer. It does not show that the particular restriction adopted
-is the weakest possible.
+is the weakest possible. It compares the frame with every cell the
+invariant might hold, whichever ones a given release returns.
 
 The second derivation has a different cause and a different repair. The
 all-processor completeness of points-to, and more generally the

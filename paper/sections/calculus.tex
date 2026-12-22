@@ -79,8 +79,9 @@ cannot hold a stale copy of anything the command gives away, and
 \rn{frame-stm} has no condition on the command. It frames across a release.
 It also does some of the work of \rn{frame-tm}. Since $R \fsseq \femp$ is
 $R$, and a strong temporal conjunction is in particular a temporal one, a
-command proved from $\femp$ extends any history:
-$\spec{J}{\femp}{c}{Q}$ gives $\spec{J}{R}{c}{R \fseq Q}$ for every $c$.
+command proved from $\femp$ extends any history whose variables it does not
+modify: $\spec{J}{\femp}{c}{Q}$ gives $\spec{J}{R}{c}{R \fseq Q}$ whenever
+$\mod{c} \cap \fv{R} = \nil$.
 
 \rn{frame-stm-r} frames on the other side, setting aside later writes at
 other addresses. The dissertation reports that earlier versions of the
@@ -88,8 +89,8 @@ logic had this rule without a restriction on the command, and dropped it
 because it is unsound for a store: the new write goes after the frame's
 writes and the rule would put it before them (its Section~5.1). That
 observation is correct (\rocq{store_right_frame_refuted}), and the store is
-the only obstacle. The rule is sound for every command that contains no
-store.
+the only primitive command that causes trouble. The rule is sound, under the
+usual variable condition, for every command that contains no store.
 
 The rule allows the small load axiom that the dissertation gave up along
 with it. \rn{load} in Figure~\ref{fig:repaired} mentions only the newest
@@ -99,8 +100,8 @@ because the new write belongs after $P$ and no frame rule can put it there.
 
 \paragraph{Lock and unlock.}
 \rn{lock} delivers the invariant together with the acquirer's barrier.
-\rn{unlock} takes the whole of the thread's state $A$, notes that releasing
-drains the thread's buffer, and asks for a split into something satisfying
+\rn{unlock} takes the whole of the thread's state $A$, uses the fact that a release
+requires the thread's buffer to be empty, and asks for a split into something satisfying
 $J$ and a remainder $B$. Because $A$ is arbitrary, nothing needs to be
 framed around a release: whatever the thread wants to keep goes into $A$
 and comes out in $B$.

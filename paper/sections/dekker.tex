@@ -46,8 +46,7 @@ three ways.
   \item Any primitive step may move cells between the invariant and the
     thread, where the first judgment allows this only at $\clock$ and
     $\cunlock$.
-  \item Frames are disjoint from the thread's resource, and there is no
-    temporal frame rule.
+  \item The only frame rule is the spatial one.
 \end{itemize}
 The rule for access is
 \[
@@ -101,8 +100,8 @@ From $d = f = 0$, a reader that finds $r_1 = 1$ should also find $r_2 = 1$.
 On this machine it does, because the two writes leave the writer's buffer
 in the order they entered it. The proof has to say so. Write $H(l)$ for
 $l \fcell 0 \fseq l \fwrite{1} 1$, a cell that held $0$ and has since been
-set to $1$, perhaps still in the buffer. After both stores the invariant
-holds
+set to $1$, perhaps still in the buffer. After both stores, and
+until the reader sees the flag, the invariant contains
 \[
   H(d) \fsseq H(f) .
 \]
@@ -126,8 +125,8 @@ The order comes from the temporal half of the conjunction, and $\fseq$
 would serve here as well, since $d$ and $f$ are distinct constants
 (Section~\ref{sec:assertion-rules}). The strong form also says that the
 cells are different, which the final stage of the invariant needs. With
-addresses held in variables, or a message of many cells, $\fseq$ would need
-those inequalities stated separately.
+addresses held in variables, $\fseq$ would need those inequalities stated
+separately.
 
 \subsection{Limits}
 The two

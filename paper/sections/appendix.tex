@@ -642,7 +642,7 @@ four stages:
   \disj\; & (a \fsep b \fsep p \fsep d \fcell 1 \fsep f \fcell 1)
      && \text{flag seen}
 \end{align*}
-Each step is one use of \rn{atomic}:
+Each step uses \rn{atomic} once, with framing and consequence as needed:
 \begin{center}
 \small
 \begin{tabular}{@{}lll@{}}
@@ -659,11 +659,13 @@ $\cload{r_2}{d}_2$, holding $p$ & $p$ & none \\
 \bottomrule
 \end{tabular}
 \end{center}
-The first load is where the order matters. The reader can find $f = 1$ only
-in the third stage, and there $d$ has already reached the heap, so the
-invariant can be restored in its fourth stage. With $\fsep$ in place of
-$\fsseq$, the third stage would allow $f = 1$ with $d = 0$ in the heap, and
-the fourth could not be reached. The fact $r_1 = 1$ is carried across
+The first load is where the order matters. A reader holding $p$ can find
+$f = 1$ only in the third stage, and there $d$ has already reached the heap,
+so the invariant can be restored in its fourth stage. With $\fsep$ in place
+of $\fsseq$, the third stage would also admit a memory with $f = 1$ and
+$d = 0$ in the heap. From that memory the load returns $1$, and no division
+of the result both restores $J$ and gives the reader $q$, so the premise of
+\rn{atomic} fails. The fact $r_1 = 1$ is carried across
 the second load by the spatial frame rule. The premises are proved by the
 same checked computation as for Dekker, here over seven shapes of the
 invariant.

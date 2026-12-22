@@ -2,6 +2,7 @@
 \label{sec:results}
 
 \begin{theorem}[Soundness, \rocq{owned_calculus_sound}]
+\label{thm:soundness}
 Let $J$ be in the invariant fragment and let there be two distinct active
 processors. If $\spec{J}{P}{c}{Q}$ is derivable then
 $\truespec{J}{P}{c}{Q}$.
@@ -30,8 +31,9 @@ pool is empty.
 Adequacy instantiates the external frame as empty.
 
 \paragraph{Temporal framing.}
-\rn{frame-tm} preserves validity for every valid specification, derivable
-or not (\rocq{temporal_frame_valid}). The history $R$ joins the external
+For $J$ in the invariant fragment, and subject to its side conditions,
+\rn{frame-tm} preserves the validity of every specification, derivable or
+not (\rocq{temporal_frame_valid}). The history $R$ joins the external
 frame, which then overlaps the thread's addresses, and the safety predicate
 promises nothing about such frames. The proof closes the gap by removing
 the overlapping memory before each step and putting it back afterwards. A
@@ -41,19 +43,21 @@ not arise, and safety against disjoint frames implies safety against every
 compatible frame (\rocq{owned_safe_disjoint_overlap}). If $R$ is apart from
 $J$ there is no collision, because the new pool satisfies $J$
 (\rocq{temporal_frame_apart}). The two strong temporal frame rules likewise
-preserve validity, \rn{frame-stm} for every command and \rn{frame-stm-r} for
+preserve validity under their variable conditions, \rn{frame-stm} for every command and \rn{frame-stm-r} for
 every command without a store.
 
 \paragraph{Share.}
 The original \rn{share} is unsound next to the transferring \rn{lock}: a
 command that ends with the lock held has the invariant in its own hands,
-and \rn{share} would count it twice. It is sound when every
-model of $P$ and of $Q$ is lock-free: then $\truespec{J}{P}{c}{Q}$
-implies $\truespec{\femp}{J \fsep P}{c}{J \fsep Q}$. The condition
-must be semantic; a postcondition that merely omits the token syntactically
-can still hide it under $\bexpt$.
+and \rn{share} would count it twice. Under the hypotheses of
+Theorem~\ref{thm:soundness}, it is sound when every model of $P$ and of $Q$
+is lock-free: then $\truespec{J}{P}{c}{Q}$
+implies $\truespec{\femp}{J \fsep P}{c}{J \fsep Q}$. Omitting the
+token from the text of a postcondition is not enough, since $\bexpt$ can
+still hide it.
 
-For a specification from $\femp$ to $\femp$ there is a sharper statement: if the external frame is lock-free to begin with, every completed execution
+For a specification from $\femp$ to $\femp$ there is a sharper statement,
+under the same hypotheses: if the external frame is lock-free to begin with, every completed execution
 ends with the lock free, and the final memory is exactly an invariant pool
 together with a flushed descendant of that frame.
 

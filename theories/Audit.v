@@ -1833,7 +1833,6 @@ Print Assumptions GeneralizedFlushing.generalized_future_memory_flushes.
 Print Assumptions OrderedStore.ordered_release_store_trace.
 
 From WMLR Require Import TemporalFrameApart TemporalFrameAddresses WriteOrder UnfencedMessagePassing UnfencedMessagePassingAdequacy.
-Print Assumptions TemporalFrameApart.project_step_any.
 Print Assumptions TemporalFrameApart.overlap_of_disjoint.
 Print Assumptions TemporalFrameApart.temporal_frame_apart_safe.
 Print Assumptions TemporalFrameApart.temporal_frame_apart.
@@ -1863,3 +1862,42 @@ Print Assumptions BufferedDekkerResources.BD.ordered_shape.
 Print Assumptions BufferedDekkerResources.BD.reader_history.
 Print Assumptions BufferedDekkerResources.BD.strong_join.
 Print Assumptions BufferedDekkerResources.BD.ordered_models.
+From WMLR Require OwnedOrderedLoad.
+Print Assumptions OwnedOrderedLoad.ordered_load_derived.
+Print Assumptions OwnedOrderedLoad.spatial_load_reads_zero.
+Print Assumptions OwnedOrderedLoad.strong_load_reads_one.
+Print Assumptions OwnedOrderedLoad.spatial_load_invalid.
+From WMLR Require CriticalSectionHistory.
+Print Assumptions CriticalSectionHistory.critical_read_derived.
+Print Assumptions CriticalSectionHistory.critical_read_history_derived.
+Print Assumptions CriticalSectionHistory.critical_read_releases.
+Print Assumptions CriticalSectionHistory.critical_read_history_runs.
+Print Assumptions CriticalSectionHistory.frame_variable_condition_needed.
+From WMLR Require TrilemmaScope.
+Print Assumptions TrilemmaScope.frame.
+Print Assumptions TrilemmaScope.unit_right.
+Print Assumptions TrilemmaScope.consequence.
+Print Assumptions TrilemmaScope.adequate.
+Print Assumptions TrilemmaScope.overlap_and_transfer_coexist.
+From WMLR Require BufferedInvariantExamples.
+Print Assumptions BufferedInvariantExamples.singleton_lock.
+Print Assumptions BufferedInvariantExamples.no_lock.
+Print Assumptions BufferedInvariantExamples.no_pool.
+Print Assumptions BufferedInvariantExamples.barrier.
+Print Assumptions BufferedInvariantExamples.wand_start.
+Print Assumptions BufferedInvariantExamples.wand_flush.
+Print Assumptions BufferedInvariantExamples.true_pending.
+Print Assumptions BufferedInvariantExamples.spoils_test.
+Print Assumptions BufferedInvariantExamples.checks.
+From WMLR Require UnfencedMessagePassingVariants.
+Print Assumptions UnfencedMessagePassingVariants.star_start.
+Print Assumptions UnfencedMessagePassingVariants.has_q.
+Print Assumptions UnfencedMessagePassingVariants.in_pool.
+Print Assumptions UnfencedMessagePassingVariants.mp_spatial_load_refuted.
+Print Assumptions UnfencedMessagePassingVariants.hist_bound.
+Print Assumptions UnfencedMessagePassingVariants.equivJ.
+Print Assumptions UnfencedMessagePassingVariants.transport.
+Print Assumptions UnfencedMessagePassingVariants.plain_writer.
+Print Assumptions UnfencedMessagePassingVariants.plain_load.
+Print Assumptions UnfencedMessagePassingVariants.plain_reader.
+Print Assumptions UnfencedMessagePassingVariants.mp_temporal_derived.

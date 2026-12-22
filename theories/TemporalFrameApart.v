@@ -13,60 +13,6 @@ Definition address_apart active R J := forall s (a b : resource active),
   persistent_models active s a R -> persistent_models active s b J ->
   BufferRelations.disjoint (memory_domain (resource_memory active a)) (memory_domain (resource_memory active b)).
 
-(** project_step with the unlock case included. *)
-Lemma project_step_any active f action c initial next final :
-  program_step active action c initial next final ->
-  forall small, memory_repaired active (release f) small (memory_state initial) ->
-  ~ abort active c (State (registers initial) small) ->
-  exists small', program_step active action c (State (registers initial) small)
-    next (State (registers final) small') /\
-    memory_repaired active (release f) small' (memory_state final).
-Proof.
-  induction 1; intros small R N; cbn [memory_state registers] in *.
-  - inversion H0; subst; cbn [registers memory_state] in *.
-    8: { exists (release small); split.
-      - eapply ProgramPrimitive; [exact H |]. constructor;
-          [assumption |eapply project_empty; eassumption |].
-        match goal with A : lock_held _ _ _ |- _ => destruct A as [Hi K] end.
-        split; [exact Hi |]. intro j. rewrite <- (project_blocked _ _ _ _ R j). apply K.
-      - destruct R as [[_ S] [Hh [Hb K]]].
-        split; [split; [intros j A; contradiction |exact S] |].
-        split; [exact Hh |]. split; [exact Hb |]. intro j; cbn; unfold no_blocked; tauto. }
-    + exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
-    + exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
-    + exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
-    + assert (U : ~ blocked small i).
-      { intro K; apply (proj2 (project_blocked _ _ _ _ R i)) in K; contradiction. }
-      destruct (local_read small i (eval_expr s address)) as [v'|] eqn:L.
-      * assert (E : v' = v) by (pose proof (project_read active _ _ _ i _ _ ltac:(assumption) R L); congruence).
-        subst v'. exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
-      * exfalso. apply N. eapply CommandAbort; [exact H |constructor; assumption].
-    + destruct (local_read small i (Z.pos loc)) as [v'|] eqn:L.
-      * exists (enqueue small i loc (eval_expr s rhs)); split.
-        -- eapply ProgramPrimitive; [exact H |eapply PrimitiveStore; eassumption].
-        -- eapply repaired_enqueue_read_right; eassumption.
-      * exfalso. apply N. eapply CommandAbort; [exact H |]. constructor; [assumption |].
-        match goal with E : eval_expr s address = _ |- _ => rewrite E; exact L end.
-    + exists small. split; [|exact R]. eapply ProgramPrimitive; [exact H |].
-      constructor; [assumption |eapply project_empty; eassumption].
-    + exists (acquire active small i); split; [|apply project_acquire,R].
-      eapply ProgramPrimitive; [exact H |]. constructor; [assumption |eapply project_empty; eassumption |].
-      intros j K. apply (proj2 (project_blocked _ _ _ _ R j)) in K.
-      match goal with A : lock_free _ |- _ => exact (A j K) end.
-  - destruct (IHprogram_step small R (fun A => N (SeqAbort _ _ _ _ A))) as (m & S & M).
-    exists m; split; [apply ProgramSeq,S |exact M].
-  - exists small; split; [constructor |exact R].
-  - exists small; split; [apply ProgramChoiceLeft |exact R].
-  - exists small; split; [apply ProgramChoiceRight |exact R].
-  - exists small; split; [constructor |exact R].
-  - destruct (IHprogram_step small R (fun A => N (ParallelLeftAbort _ _ _ _ A))) as (m & S & M).
-    exists m; split; [apply ProgramParallelLeft,S |exact M].
-  - destruct (IHprogram_step small R (fun A => N (ParallelRightAbort _ _ _ _ A))) as (m & S & M).
-    exists m; split; [apply ProgramParallelRight,S |exact M].
-  - exists small; split; [apply ProgramParallelLeftDone |exact R].
-  - exists small; split; [apply ProgramParallelRightDone |exact R].
-Qed.
-
 Lemma overlap_of_disjoint active J s local pool frame whole phase :
   owned_environment active DisjointMode J s local pool frame whole phase ->
   owned_environment active OverlapMode J s local pool frame whole phase.
@@ -102,7 +48,7 @@ Proof.
   split.
   { intro A. apply Nab. exact (project_abort _ _ _ _ A _ Rp). }
   intros action next t whole' Hstep.
-  destruct (project_step_any _ _ _ _ _ _ _ Hstep _ Rp Nab) as (small' & P & Rp').
+  destruct (project_step _ _ _ _ _ _ _ Hstep _ Rp Nab) as (small' & P & Rp').
   destruct (owned_safe_program_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hsafe0 E P)
     as (local' & pool' & phase' & E' & Hupd & Hsafe').
   assert (Hagrees : agrees (A.fv R) s t).

@@ -233,4 +233,9 @@ theories/TemporalFrameApart.v
 theories/TemporalFrameAddresses.v
 theories/CommonExchangeLimits.v
 theories/OrderedStore.v
+theories/OwnedOrderedLoad.v
+theories/CriticalSectionHistory.v
+theories/TrilemmaScope.v
+theories/BufferedInvariantExamples.v
+theories/UnfencedMessagePassingVariants.v
 theories/Audit.v

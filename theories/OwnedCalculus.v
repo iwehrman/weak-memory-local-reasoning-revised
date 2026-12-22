@@ -6,8 +6,9 @@ From WMLR Require Import Expressions Languages Machine Separation OperationalSem
   CommonRules CommonRightFrame CommandGuards OwnedOverlapProjection TemporalFrameApart.
 Import ListNotations.
 
-(** The active calculus. Constructors contain syntactic side conditions and
-    assertion entailments only; none assumes command safety or validity.
+(** The active calculus. Constructors use syntactic side conditions,
+    assertion entailments and, in [OwnedFrameTM], apartness of addresses.
+    None assumes command safety or validity.
     The invariant fragment and two active processors are standing hypotheses
     of soundness, not repeated premises of rule applications. *)
 Inductive owned_derivation active invariant : A.assertion -> C.command -> A.assertion -> Prop :=

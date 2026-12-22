@@ -163,17 +163,26 @@ Qed.
 
 (** The small state need not execute every step of the large state in
     general. Safety in the small state rules out reads supplied only by
-    the external data. Waiting at fences and acquires is harmless. *)
+    the external data. Waiting at fences and acquires is harmless, and a
+    release projects too: only putting the data back needs care there. *)
 Lemma project_step active f action c initial next final :
-  program_step active action c initial next final -> unlock_free c ->
+  program_step active action c initial next final ->
   forall small, memory_repaired active (release f) small (memory_state initial) ->
   ~ abort active c (State (registers initial) small) ->
   exists small', program_step active action c (State (registers initial) small)
     next (State (registers final) small') /\
     memory_repaired active (release f) small' (memory_state final).
 Proof.
-  induction 1; intros F small R N; cbn [memory_state registers] in *.
-  - inversion H0; subst; cbn [unlock_free registers memory_state] in *; try contradiction.
+  induction 1; intros small R N; cbn [memory_state registers] in *.
+  - inversion H0; subst; cbn [registers memory_state] in *.
+    8: { exists (release small); split.
+      - eapply ProgramPrimitive; [exact H |]. constructor;
+          [assumption |eapply project_empty; eassumption |].
+        match goal with A : lock_held _ _ _ |- _ => destruct A as [Hi K] end.
+        split; [exact Hi |]. intro j. rewrite <- (project_blocked _ _ _ _ R j). apply K.
+      - destruct R as [[_ S] [Hh [Hb K]]].
+        split; [split; [intros j A; contradiction |exact S] |].
+        split; [exact Hh |]. split; [exact Hb |]. intro j; cbn; unfold no_blocked; tauto. }
     + exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
     + exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
     + exists small; split; [eapply ProgramPrimitive; [exact H |constructor; assumption] |exact R].
@@ -195,15 +204,15 @@ Proof.
       eapply ProgramPrimitive; [exact H |]. constructor; [assumption |eapply project_empty; eassumption |].
       intros j K. apply (proj2 (project_blocked _ _ _ _ R j)) in K.
       match goal with A : lock_free _ |- _ => exact (A j K) end.
-  - destruct (IHprogram_step (proj1 F) small R (fun A => N (SeqAbort _ _ _ _ A))) as (m & S & M).
+  - destruct (IHprogram_step small R (fun A => N (SeqAbort _ _ _ _ A))) as (m & S & M).
     exists m; split; [apply ProgramSeq,S |exact M].
   - exists small; split; [constructor |exact R].
   - exists small; split; [apply ProgramChoiceLeft |exact R].
   - exists small; split; [apply ProgramChoiceRight |exact R].
   - exists small; split; [constructor |exact R].
-  - destruct (IHprogram_step (proj1 F) small R (fun A => N (ParallelLeftAbort _ _ _ _ A))) as (m & S & M).
+  - destruct (IHprogram_step small R (fun A => N (ParallelLeftAbort _ _ _ _ A))) as (m & S & M).
     exists m; split; [apply ProgramParallelLeft,S |exact M].
-  - destruct (IHprogram_step (proj2 F) small R (fun A => N (ParallelRightAbort _ _ _ _ A))) as (m & S & M).
+  - destruct (IHprogram_step small R (fun A => N (ParallelRightAbort _ _ _ _ A))) as (m & S & M).
     exists m; split; [apply ProgramParallelRight,S |exact M].
   - exists small; split; [apply ProgramParallelLeftDone |exact R].
   - exists small; split; [apply ProgramParallelRightDone |exact R].
@@ -241,7 +250,7 @@ Proof.
   - intro A. apply N. exact (project_abort _ _ _ _ A _ R).
   - intros action next t whole' S.
     destruct (unlock_free_step _ _ _ _ _ _ S F) as [F' NR].
-    destruct (project_step _ _ _ _ _ _ _ S F _ R N) as (small' & P & R').
+    destruct (project_step _ _ _ _ _ _ _ S _ R N) as (small' & P & R').
     destruct (Step _ _ _ _ P) as (local' & pool' & phase' & E' & U & Safe').
     exists local',pool',phase'. split.
     + exact (restore_environment _ _ _ _ _ _ _ _ _

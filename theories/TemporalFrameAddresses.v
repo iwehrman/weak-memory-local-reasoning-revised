@@ -23,8 +23,8 @@ Proof.
     cbn [eval_bexpr] in N; rewrite E,F,Z.eqb_refl in N; discriminate.
 Qed.
 
-(** With constant addresses the inequalities hold outright, and the frame
-    needs no guard. *)
+(** With distinct constant addresses the inequalities hold outright, and the
+    frame needs no guard. *)
 Corollary address_guard_apart_valid active R J bs : address_guard R J bs ->
   (forall s b, In b bs -> eval_bexpr s b = true) -> address_apart active R J.
 Proof.

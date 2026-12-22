@@ -66,14 +66,10 @@ Four features distinguish this from the original predicate.
         under futures of the local resource by its outermost quantifier.
   \item \emph{The mark budget.} Without it, a proof could choose a
         successor that claims another processor's barrier.
-  \item \emph{The frame is disjoint.} A temporal frame rule sets aside
-        history at the thread's own addresses, so its soundness needs
-        safety against frames that overlap $\nu$. For a command that never
-        releases the lock, safety against disjoint frames already implies
-        that (Section~\ref{sec:results}). A release is different: the
-        released cells become the pool, and a frame holding a stale copy
-        of one would collide with it. That is
-        Proposition~\ref{prop:trilemma} seen from the semantics.
+  \item \emph{The frame is disjoint.} History set aside by \rn{frame-tm}
+        may be at the thread's own addresses, and safety promises nothing
+        about such a frame. That rule therefore needs an argument of its
+        own (Section~\ref{sec:results}).
 \end{itemize}
 
 \paragraph{Three lemmas carry the proofs.}

@@ -72,12 +72,13 @@ spatial frame rule, the concurrency rule, and axioms for cells the thread
 owns outright. It is sound and adequate for the machine
 (\rocq{buffered_calculus_sound}, \rocq{buffered_derivation_adequacy}), for
 every invariant and with no assumption on the number of processors. The
-fragment of Section~\ref{sec:calculus} is needed there because \rn{lock}
-hands the invariant to a thread that lacks some of its completeness marks.
-Here the invariant always keeps all of them.
+fragment of Section~\ref{sec:calculus} is needed there for two reasons:
+\rn{lock} hands the invariant to a thread that lacks some of its
+completeness marks, and \rn{unlock} must not let it absorb pending writes.
+Here the invariant always keeps all its marks and may hold pending writes.
 
 \subsection{Dekker's algorithm with fences}
-The program above is derivable with a postcondition that excludes
+The program at the start of this section is derivable with a postcondition that excludes
 $r_1 = r_2 = 0$ (\rocq{buffered_dekker_derived};
 Appendix~\ref{app:dekker} gives the invariant). Erasing the proof's token
 cells, as in Section~\ref{sec:own-example-repaired}, gives a theorem about the machine alone

@@ -186,6 +186,32 @@ any specification. Third, temporal conjunction is not cancellative, as the
 dissertation remarks: $\mu \sseq \mu_0 = \mu \sseq \mu_1$ does not imply
 $\mu_0 = \mu_1$.
 
+\subsection{An example: reading a buffered write}
+\label{sec:forwarding}
+
+A thread on processor $i$ owns a cell $x$, stores $v$ to it, and loads from
+$x$ at once. The load may find the write in $i$'s buffer or, if it has
+flushed, in the heap. The assertion $x \fwrite{i} v$ holds in both cases.
+
+After $\cstore{x}{v}_i$ the thread holds $R \fseq x \fwrite{i} v$, where
+$R$ describes the older state of $x$. The load needs only the newest write.
+Memory at other addresses could be set aside by \rn{frame-sp}, but the old
+cell is at the same address as the write. The temporal frame rule is what
+sets it aside. With $\femp$ as the tail of \rn{load}, and $r$ a register
+that occurs in none of $J$, $R$, $x$, $i$ and $v$:
+\[
+\inferrule*[right=frame-tm]
+  {\spec{J}{x \fwrite{i} v}{\cload{r}{x}_i}
+         {x \fwrite{i} v \conj r = v}}
+  {\spec{J}{R \fseq x \fwrite{i} v}{\cload{r}{x}_i}
+         {R \fseq (x \fwrite{i} v \conj r = v)}}
+\]
+The proof never asks whether the write has flushed. Reading one's own
+buffered write is the behaviour most characteristic of the machine, and
+here it is an instance of the rule that most distinguishes the logic. The
+same derivation is sound in the repaired calculus, where it is checked by
+Rocq.
+
 \subsection{Semantics and status}
 
 Truth of a specification is defined through a family of predicates

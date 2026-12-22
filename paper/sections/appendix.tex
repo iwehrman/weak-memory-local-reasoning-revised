@@ -44,7 +44,21 @@ $\nu = \nu_0 \mseq \nu_1$ and the two share no address
 (\rocq{common_characterization}). The repaired reading entails the
 original one. The two coincide when $P$ and $Q$ are each built from
 $\femp$, barriers, locks, writes and cells by the three conjunctions and
-by conjunction with a boolean (\rocq{exact_fragment_introduction}).
+by conjunction with a boolean (\rocq{exact_fragment_introduction}). More generally they coincide when
+all models of $P$ occupy the same addresses, and likewise all models of $Q$
+(\rocq{exact_abbreviation}).
+
+A disjunction separates the two readings, and under the abbreviation
+\rn{frame-stm} then fails. Let $J$ be a cell
+$z \fcell 0$. Processor $1$ holds the lock and that cell, and processor $2$
+has a pending write $X$ to $x$ followed by a pending write $Y$ to $y$. With
+$Q = X \disj (X \fseq Y)$, the release
+$\spec{J}{\flock{1} \fsep z \fcell 0 \fsep Q}{\cunlock_1}{Q}$ is valid.
+Frame $R = Y \disj z \fcell 0$. The spatial conjunct of the framed
+precondition holds with $R$ as $Y$, and the temporal conjunct with $R$ as an
+invented earlier copy of the cell. After the release the thread has no
+cell, and $Y$ does not precede $X$, so the temporal conjunct of the framed
+postcondition fails (\rocq{owned_strong_temporal_counterexample}).
 
 \FloatBarrier
 \section{The safety predicate in full}
@@ -133,12 +147,9 @@ The proof of \rn{frame-tm} uses a second predicate, which differs only in
 dropping the second condition on environments, so that the frame may share
 addresses with $\nu$. It implies the first. For a command that contains no
 $\cunlock$ the first implies it, for every $J$ and at every $n$
-(\rocq{owned_safe_disjoint_overlap}). The proof removes the frame's memory
-from an overlapping environment, keeping its blocked processors, runs the
-step against what is left, and puts the memory back. A release is the one
-step whose new pool could collide with what was removed. When the frame is
-apart from $J$ it cannot, because the new pool satisfies $J$, and the same
-argument then covers every command.
+(\rocq{owned_safe_disjoint_overlap}). Section~\ref{sec:results} describes
+the argument. When memory is removed from an environment, its blocked
+processors are kept.
 
 \FloatBarrier
 \section{Assertion laws, original and repaired}
@@ -246,10 +257,21 @@ e \fcell e' \fseq e \fcell e'' \vdash_a e \fcell e''
 \caption{Assertion rules with no counterpart among the dissertation's
 laws. The rule for pure conjuncts has a mirror image, and each implication
 rule is invertible; only the introduction direction is shown. The address
-bounds of the introduction rule are described in
-Section~\ref{sec:assertion-rules}.}
+bounds of the introduction rule are described in the text.}
 \label{fig:assertion-rules}
 \end{figure}
+
+The introduction rule for $\fsseq$ has to know where an assertion keeps its
+memory. A syntactic judgment gives an assertion a finite list of address
+expressions that bounds the addresses of its models: no address for
+$\femp$, a barrier or a lock, one for a write or a cell, and the two lists
+together for a disjunction or any of the three conjunctions. A bare boolean
+has no bound, since it holds of any memory, and $b \conj P$ has the bound
+of $P$. When either side has no address there is nothing to check, so
+$P \fseq \fbar{e} \vdash_a P \fsseq \fbar{e}$ for every $P$. Exclusivity of
+cells, collapse of a drained history onto its last write, and hiding of a
+cell's value are derived in the system, and the bound-variable renaming
+they need is itself proved.
 
 A few rules do most of the work in the derivations of
 Section~\ref{sec:proofs}. The barrier rules say that a barrier is an empty
@@ -371,7 +393,9 @@ thread can use a cell without naming the processor that wrote it. The
 the command's effect to it. The \rn{-b} rules run backwards from an
 arbitrary postcondition $Q$, and their precondition says that $Q$ will hold
 once the command's effect is appended. \rn{locked} gives a specification to
-a body run between acquiring and releasing the lock.
+a body run between acquiring and releasing the lock; \rn{atomic}, proposed
+as a stronger axiom, lets that body rely on the barrier that the release
+supplies when it restores the invariant.
 
 \begin{figure}[!ht]
 \small
@@ -544,7 +568,7 @@ consumer starts with nothing and ends owning the message cells with the
 producer's values.
 
 \FloatBarrier
-\section{The proof of Section~\ref{sec:daring}}
+\section{The proof of Dekker's algorithm with fences}
 \label{app:dekker}
 
 The proof uses eleven token cells, none ever read or written by the

@@ -1,9 +1,11 @@
 \section{How proofs proceed}
 \label{sec:proofs}
 
-The dissertation gave few examples. This section gives six. All are derivations in the calculus of Section~\ref{sec:calculus},
-checked by Rocq. Appendix~\ref{app:examples} gives the programs and
-specifications of the larger ones in full.
+The dissertation gave few examples. Section~\ref{sec:forwarding} showed how
+a thread reads its own buffered write, and this section gives five more. All
+are derivations in the calculus of Section~\ref{sec:calculus}, checked by
+Rocq. Appendix~\ref{app:examples} gives the programs and specifications of
+the larger ones in full.
 
 \subsection{A store, with and without a fence}
 
@@ -19,33 +21,6 @@ is the store rule of ordinary separation logic. The same specification
 without the fence is \emph{invalid}:
 the store may terminate with its write still buffered, and a cell assertion
 has no buffered writes. The logic is the difference between these two.
-
-\subsection{Reading a buffered write}
-\label{sec:forwarding}
-
-This is the program of the introduction: a thread stores $v$ to a cell
-$x$ that it owns and loads from $x$ at once, on the same processor $i$.
-The load may find the write in $i$'s buffer or, if it has flushed, in the
-heap. The assertion $x \fwrite{i} v$ holds in both cases.
-
-After $\cstore{x}{v}_i$ the thread holds $R \fseq x \fwrite{i} v$, where
-$R$ describes the older state of $x$. The load axiom speaks of the newest
-write to the address and nothing else. Memory at other addresses could be
-set aside by \rn{frame-sp} or by either strong temporal frame rule, but an
-old cell is at the same address as the write. The temporal frame rule is
-what sets it aside, provided $r$ is free in none of $J$, $R$, $x$, $i$,
-$v$:
-\[
-\inferrule*[right=frame-tm]
-  {\spec{J}{x \fwrite{i} v}{\cload{r}{x}_i}
-         {x \fwrite{i} v \conj r = v}}
-  {\spec{J}{R \fseq x \fwrite{i} v}{\cload{r}{x}_i}
-         {R \fseq (x \fwrite{i} v \conj r = v)}}
-\]
-Store-to-load forwarding, the
-behaviour most characteristic of the machine, is thus an instance of the
-rule that most distinguishes the logic, and the reason it was worth
-keeping.
 
 \subsection{A shared container}
 
@@ -117,8 +92,8 @@ The container's derivation applies \rn{cons} ten times and needs sixteen
 entailments that are not identities. Most are rearrangements, a few are the
 laws about barriers and histories used above, and the hardest is at the
 second acquisition. All sixteen are derived in the assertion proof system
-of Section~\ref{sec:assertion-rules}, with no rule added for the purpose. The same is true of the two examples that follow.
-The retrying version of the container has not been migrated and still
+of Section~\ref{sec:assertion-rules}, with no rule added for the purpose. The same is
+true of the message-passing and mailbox examples below. The retrying version of the container has not been migrated and still
 discharges some entailments semantically.
 
 \subsection{Order kept across a release}
@@ -162,7 +137,8 @@ The message-passing program of the dissertation's Section~4.1 is
      {\cifthen{x = 1}{(\cseq{\cstore{d}{2}_2}{\cfence_2})}}}}
 \]
 and its claim is that from $d \fpointsto 0$ every terminating execution
-ends with $d \fpointsto x + 1$. The original proof tracked progress in two
+ends with $d \fpointsto x + 1$. The conclusion is true, but the
+original proof does not carry over: it tracked progress in two
 registers mentioned by the invariant. The repaired calculus forbids that,
 and uses ownership instead. Give the sender a token cell $t$ and the
 receiver a token cell $r$, neither ever read or written, and take

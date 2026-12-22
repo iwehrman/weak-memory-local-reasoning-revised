@@ -238,4 +238,12 @@ theories/CriticalSectionHistory.v
 theories/TrilemmaScope.v
 theories/BufferedInvariantExamples.v
 theories/UnfencedMessagePassingVariants.v
+theories/AtomicBlocks.v
+theories/BlockReduction.v
+theories/BlockPoolSafety.v
+theories/BlockPoolRules.v
+theories/BlockPoolCalculus.v
+theories/SpinLock.v
+theories/SpinLockClient.v
+theories/BlockLimits.v
 theories/Audit.v

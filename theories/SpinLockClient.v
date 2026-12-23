@@ -5,7 +5,7 @@ From WMLR Require Import Specifications Expressions Languages Machine BufferRela
   AssertionDerivation AssertionSoundness Safety TemporalSafety
   InvariantFragment OwnedHeap NamedLockSyntax
   BufferedPoolCandidate BufferedPoolCalculus
-  AtomicBlocks BlockPoolSafety BlockPoolRules BlockPoolCalculus SpinLock.
+  AtomicBlocks BlockPoolSafety BlockPoolRules BlockPoolCalculus SequentialBlocks SpinLock.
 Import ListNotations.
 
 (** Two cells kept equal under a spinlock. Every write below, the release

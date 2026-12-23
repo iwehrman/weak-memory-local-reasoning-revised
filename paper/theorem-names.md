@@ -90,6 +90,10 @@ appear in `theories/Audit.v`.
 | The spinlock rules for a family of locks | `spin_acquire_family`, `spin_release_family` |
 | Fragment assertions survive a change of owner | `invariant_fragment_transferable` |
 | Safety with single-step blocks gives safety on the machine | `block_reduction` |
-| An unlocked lock beside its resource satisfies the invariant | `spin_initialize` |
+| Sequential separation logic for block bodies: partial-correctness soundness, and completeness relative to arbitrary predicates | `seq_sound`, `seq_complete` |
+| The general block premise, with the body verified sequentially | `block_premise_sequential` |
+| The simple block rule is false if `J`, `P` or `Q` is unrestricted | `invariant_must_be_unbuffered`, `precondition_must_be_unbuffered`, `postcondition_must_transfer` |
+| Two bodies that test and set the flag | `exchange_test_and_set`, `careful_exchange_test_and_set` |
+| For a resource in the fragment, an unlocked lock beside it satisfies the invariant | `spin_initialize` |
 | Releasing with writes still buffered | `drained_release`, `drained_store`, `drained_spatial` |
 | The spinlock example: critical section, thread and program | `critical_derived`, `bump_derived`, `client_derived` |

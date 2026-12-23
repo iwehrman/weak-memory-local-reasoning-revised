@@ -119,8 +119,8 @@ Definition while_do (processor : expr) (b : bexpr) (body : command) : command :=
 Definition locked (processor : expr) (body : command) : command :=
   Seq (Prim Lock processor) (Seq body (Prim Unlock processor)).
 
-(** This annotates a syntax tree. Semantic agreement with the sequential
-    machine is a separate theorem, pending the machine semantics. *)
+(** This annotates a syntax tree. That a locked block of annotated code does
+    what the sequential program does is proved in [SequentialBlocks]. *)
 Fixpoint of_sequential (processor : expr) (c : Sequential.command) : command :=
   match c with
   | Sequential.Prim p => Prim (Common p) processor

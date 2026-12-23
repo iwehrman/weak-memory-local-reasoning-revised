@@ -7,7 +7,7 @@ From WMLR Require Import Specifications Expressions Languages Machine BufferRela
   AssertionRearrangements AssertionClientRules AssertionDerivedRules OwnedLoopRules
   NamedLockSyntax NamedLockAssertions
   BufferedPoolCandidate BufferedPoolResources BufferedPoolCalculus
-  AtomicBlocks BlockPoolSafety BlockPoolRules BlockPoolCalculus.
+  AtomicBlocks BlockPoolSafety BlockPoolRules BlockPoolCalculus SequentialLogic SequentialBlocks.
 Import ListNotations.
 
 (** The usual x86 spinlock. Acquire repeats an atomic exchange; release is
@@ -37,52 +37,63 @@ Proof.
   repeat rewrite in_app_iff in H; cbn in H; intuition congruence.
 Qed.
 
-(** ** The exchange, run alone *)
-Inductive exchange_reaches actor flag x (s : stack) (h : heap) v : C.command -> solo -> Prop :=
-| ExchangeStart : exchange_reaches actor flag x s h v (exchange_body actor flag x) (Solo s h [])
-| ExchangeLoaded : exchange_reaches actor flag x s h v (C.Seq halt (nl_store actor flag 1%Z)) (Solo (update s x v) h [])
-| ExchangeStoring : exchange_reaches actor flag x s h v (nl_store actor flag 1%Z) (Solo (update s x v) h [])
-| ExchangePending : exchange_reaches actor flag x s h v halt (Solo (update s x v) h [(flag, 1%Z)])
-| ExchangeDone : exchange_reaches actor flag x s h v halt (Solo (update s x v) (heap_update h flag 1%Z) []).
+(** ** The exchange, in sequential separation logic *)
+Definition exchange_code flag x : S.command :=
+  S.Seq (S.Prim (S.Load x (EVal (Z.pos flag)))) (S.Prim (S.Store (EVal (Z.pos flag)) (EVal 1%Z))).
 
-Lemma exchange_reaches_step actor flag x s h v c a c' b : h flag = Some v ->
-  exchange_reaches actor flag x s h v c a -> solo_step c a c' b -> exchange_reaches actor flag x s h v c' b.
+(** What acquiring asks of a block's body: with the flag at 0 or 1, it
+    leaves the flag at 1 and the old value in [x]. *)
+Definition bit (v : value) : Prop := v = 0%Z \/ v = 1%Z.
+Definition flag_cell flag v : heap_assertion := hcell (EVal (Z.pos flag)) (EVal v).
+Definition test_and_set flag x c : Prop := forall v, bit v ->
+  seq_derivation (flag_cell flag v) c (fun s h => flag_cell flag 1%Z s h /\ s x = v).
+
+Lemma flag_load flag x v :
+  seq_derivation (flag_cell flag v) (S.Prim (S.Load x (EVal (Z.pos flag)))) (fun s h => flag_cell flag v s h /\ s x = v).
 Proof.
-  intros Hv H Hstep; destruct H; inversion Hstep; subst;
-    repeat match goal with
-    | H : solo_step (nl_load _ _ _) _ _ _ |- _ => inversion H; subst; clear H
-    | H : solo_step halt _ _ _ |- _ => inversion H; subst; clear H
-    | H : solo_prim _ _ _ |- _ => inversion H; subst; clear H
-    end; try constructor.
-  - cbn in *. match goal with H : h flag = Some ?w |- _ => rewrite Hv in H; injection H as <- end. constructor.
-  - cbn in *. match goal with H : Z.pos flag = Z.pos _ |- _ => injection H as <- end. constructor.
+  eapply SeqConsequence; [|apply (SeqLoad x _ flag v (fun s => s x = v)) |].
+  - intros s h (l & El & Hs); cbn in El, Hs; injection El as <-.
+    split; [split; [reflexivity |exact Hs] |apply update_same].
+  - intros s h [Hs Hx]; split; [exists flag; split; [reflexivity |exact Hs] |exact Hx].
 Qed.
 
-Lemma exchange_reaches_steps actor flag x s h v c a c' b : h flag = Some v ->
-  solo_steps c a c' b -> exchange_reaches actor flag x s h v c a -> exchange_reaches actor flag x s h v c' b.
-Proof. intros Hv; induction 1; intros Hr; [exact Hr |eapply IHsolo_steps, exchange_reaches_step; eassumption]. Qed.
-
-Lemma exchange_no_fault active actor flag x s m v : shared_heap m flag = Some v ->
-  ~ block_fault active actor (exchange_body actor flag x) s m.
+Lemma flag_set flag x v : seq_derivation (fun s h => flag_cell flag v s h /\ s x = v)
+  (S.Prim (S.Store (EVal (Z.pos flag)) (EVal 1%Z))) (fun s h => flag_cell flag 1%Z s h /\ s x = v).
 Proof.
-  intros Hv (_ & _ & _ & r & u & Hrun & Hbad).
-  pose proof (exchange_reaches_steps _ _ _ _ _ _ _ _ _ _ Hv Hrun (ExchangeStart _ _ _ _ _ _)) as Hr.
-  destruct Hr; inversion Hbad; subst;
-    repeat match goal with
-    | H : solo_abort (nl_load _ _ _) _ |- _ => inversion H; subst; clear H
-    | H : solo_abort halt _ |- _ => inversion H; subst; clear H
-    | H : solo_fault _ _ |- _ => inversion H; subst; clear H
-    end; cbn in *; congruence.
+  apply (seq_pure_frame (flag_cell flag v) _ _ (fun s => s x = v)); try apply hcell_extensional.
+  - eapply seq_weaken; [apply SeqStore |intros s h H; exists v; exact H].
+  - intros s t _ E Hs; rewrite E by intros []; exact Hs.
 Qed.
 
-Lemma exchange_run active actor flag x s m v t m' : shared_heap m flag = Some v ->
-  block_run active actor (exchange_body actor flag x) s m t m' ->
-  (forall y, t y = update s x v y) /\ (forall loc, shared_heap m' loc = heap_update (shared_heap m) flag 1%Z loc) /\
-  (forall j, buffers m' j = buffers m j) /\ lock_free m'.
+(** [{flag |-> v} x := [flag]; [flag] := 1 {flag |-> 1 /\ x = v}] *)
+Theorem exchange_test_and_set flag x : test_and_set flag x (exchange_code flag x).
+Proof. intros v _; eapply SeqSequence; [apply flag_load |apply flag_set]. Qed.
+
+(** Another body that will do: write only if the lock was free. *)
+Definition careful_exchange_code flag x : S.command :=
+  S.Seq (S.Prim (S.Load x (EVal (Z.pos flag))))
+    (S.if_then_else (BEq (EVar x) (EVal 0%Z)) (S.Prim (S.Store (EVal (Z.pos flag)) (EVal 1%Z))) (S.Prim S.Skip)).
+Theorem careful_exchange_test_and_set flag x : test_and_set flag x (careful_exchange_code flag x).
 Proof.
-  intros Hv (_ & _ & _ & a & u & h & Hrun & Ht & Hh & Hb & Hf).
-  pose proof (exchange_reaches_steps _ _ _ _ _ _ _ _ _ _ Hv Hrun (ExchangeStart _ _ _ _ _ _)) as Hr.
-  inversion Hr; subst; auto.
+  intros v Hv; eapply SeqSequence; [apply flag_load |apply SeqChoice].
+  - eapply SeqSequence; [apply SeqAssume |eapply seq_weaken; [apply flag_set |intros s h [_ H]; exact H]].
+  - eapply SeqSequence; [apply SeqAssume |eapply seq_weaken; [apply SeqSkip |]].
+    intros s h [Hb [Hc Hx]]; split; [|exact Hx].
+    destruct Hv as [-> | ->]; [cbn in Hb; rewrite Hx in Hb; discriminate Hb |exact Hc].
+Qed.
+
+(** Framing on the rest of the heap. *)
+Lemma test_and_set_whole flag x c (H : test_and_set flag x c) v (Hv : bit v) s (h : heap) : h flag = Some v ->
+  seq_derivation (same s h) c (fun t k => t x = v /\ forall a, k a = heap_update h flag 1%Z a).
+Proof.
+  intros He; eapply SeqConsequence; [|apply SeqFrame with (R := fun _ k => forall a, k a = without h flag a);
+    [apply (H v Hv) |intros t u k _ Hk; exact Hk] |].
+  - intros t k [Ht Hk]; exists (without h flag), (heap_update empty_heap flag v).
+    split; [eapply joined_equiv; [apply joined_without, He |exact Hk] |split; [reflexivity |]].
+    exists flag; split; [reflexivity |intros a; reflexivity].
+  - intros t k (a & b & [_ J] & Ha & (p & El & Hb) & Ht); cbn in El, Hb; injection El as <-; split; [exact Ht |].
+    intros p; rewrite J; unfold heap_override; rewrite Ha, Hb; unfold without, heap_update, empty_heap.
+    destruct (Pos.eq_dec p flag); reflexivity.
 Qed.
 
 (** ** Facts about [drained] *)
@@ -228,53 +239,55 @@ Proof.
   - intros j; rewrite Hk; split; [intros [H |H]; [exact H |exfalso; exact (Ef j H)] |auto].
 Qed.
 
-Lemma spatial_whole_equiv a b c d : memory_spatial a b c -> memory_equiv d c -> memory_spatial a b d.
+(** Any test-and-set of the flag tries the lock, as long as it leaves the
+    registers of [I] alone. This proof divides the memory between the lock and
+    the new holder once, for every such body. *)
+Section Body.
+Variables (active : processor_domain) (actor flag : processor) (x : ident) (I : A.assertion) (c : S.command).
+Hypotheses (HS : test_and_set flag x c) (HF : forall y, In y (A.fv I) -> ~ In y (S.modifies c)).
+Lemma body_no_fault s m v : bit v -> shared_heap m flag = Some v ->
+  ~ block_fault active actor (block_code actor c) s m.
+Proof. intros V E; exact (proj1 (block_from_sequential active actor _ _ _ s m (test_and_set_whole flag x c HS v V s _ E) (same_refl _ _))). Qed.
+Lemma body_run s m v t m' : bit v -> shared_heap m flag = Some v ->
+  block_run active actor (block_code actor c) s m t m' ->
+  (t x = v /\ agrees (A.fv I) s t) /\ (forall loc, shared_heap m' loc = heap_update (shared_heap m) flag 1%Z loc) /\
+  (forall j, buffers m' j = buffers m j) /\ lock_free m'.
 Proof.
-  intros [Hc [Hh [Hb Hk]]] (Eh & Eb & Ek). split; [exact Hc |]. split; [intros l; rewrite Eh; apply Hh |].
-  split; [intros j; rewrite Eb; apply Hb |intros j; rewrite Ek; apply Hk].
+  intros V E R. pose proof R as (Hi & He & Hf & _).
+  apply block_run_sequential in R; [|split; auto].
+  destruct R as (u & h & R & [Et Eh] & Eb & Ef).
+  destruct (proj2 (seq_sound _ _ _ (test_and_set_whole flag x c HS v V s _ E) _ _ (same_refl _ _)) _ _ R) as [Ex Ek].
+  split; [split |split; [|auto]].
+  - rewrite Et; exact Ex.
+  - intros y Hy; rewrite Et. symmetry. eapply run_unmodified; [exact R |auto].
+  - intros l; rewrite Eh; apply Ek.
 Qed.
 
-(** What acquiring asks of [I]: that it survive a change of owner, when the
-    memory is the same and only the new holder's writes are all accounted for. *)
-Definition transferable active actor I : Prop := forall s (r target : resource active),
-  resource_memory active r = resource_memory active target ->
-  (forall i, complete (proj1_sig target) i <-> i = actor) ->
-  persistent_models active s r I -> persistent_models active s target I.
-
-Lemma invariant_fragment_transferable active actor I : invariant_fragment I -> transferable active actor I.
+Theorem spin_body : transferable active actor I ->
+  block_premise active (spin_invariant flag I) A.Emp actor (block_code actor c) (nl_loop_invariant x I).
 Proof.
-  intros HI s r target E Hmarks; apply (invariant_fragment_remark I HI); [exact E |].
-  exists actor; apply Hmarks; reflexivity.
-Qed.
-
-Theorem exchange_premise active actor flag x I : transferable active actor I -> ~ In x (A.fv I) ->
-  block_premise active (spin_invariant flag I) A.Emp actor (exchange_body actor flag x) (nl_loop_invariant x I).
-Proof.
-  intros HI Hx; split; [cbn; auto |]. intros s local pool whole Hemp (r & Er & HJ) Hsp Hfree.
+  intros HI; split; [apply block_code_body |]. intros s local pool whole Hemp (r & Er & HJ) Hsp Hfree.
   assert (Emem : resource_memory active r = pool) by (unfold resource_memory; rewrite Er; reflexivity).
   assert (Emark : forall j, complete (proj1_sig r) j <-> active j) by (intros j; rewrite Er; reflexivity).
   destruct Hemp as (Lh & Lb & Lf).
   destruct (emp_right_equiv _ _ _ Hsp Lh Lb Lf) as (Wh & Wb & Wk).
-  assert (Hagree : forall t v, (forall y, t y = update s x v y) -> forall p, ~ In x (A.fv p) -> agrees (A.fv p) s t).
-  { intros t v Ht p Hp y Hy; rewrite Ht; symmetry; apply update_other; intros ->; contradiction. }
-  assert (HJx : ~ In x (A.fv (spin_invariant flag I))) by (intros H; apply Hx, (spin_invariant_fv flag), H).
-  (* The lock looks taken: the exchange writes 1 over 1. *)
+  (* The lock looks taken, and the body leaves its 1 there. *)
   assert (Hfail : shared_heap whole flag = Some 1%Z ->
-    ~ block_fault active actor (exchange_body actor flag x) s whole /\
-    forall t whole', block_run active actor (exchange_body actor flag x) s whole t whole' ->
+    ~ block_fault active actor (block_code actor c) s whole /\
+    forall t whole', block_run active actor (block_code actor c) s whole t whole' ->
       exists local' pool', memory_spatial pool' (resource_memory active local') whole' /\
         persistent_full_satisfies active t pool' (spin_invariant flag I) /\
         persistent_models active t local' (nl_loop_invariant x I) /\
         buffered_update active (AcquireAction actor) local pool local' pool').
-  { intros Hone; split; [eapply exchange_no_fault, Hone |]. intros t whole' Hrun.
-    destruct (exchange_run _ _ _ _ _ _ _ _ _ Hone Hrun) as (Ht & Hh & Hb & Hf).
+  { intros Hone; split; [eapply body_no_fault; [right; reflexivity |exact Hone] |]. intros t whole' Hrun.
+    destruct (body_run _ _ _ _ _ (or_intror eq_refl) Hone Hrun) as (Ht & Hh & Hb & Hf).
     exists local, pool; split.
     - eapply spatial_whole_equiv; [exact Hsp |]. split; [|split; [exact Hb |]].
       + intros l; rewrite Hh; unfold heap_update; destruct (Pos.eq_dec l flag); [subst; auto |reflexivity].
       + intros j; split; intros H; exfalso; [exact (Hf j H) |exact (Hfree j H)].
-    - split; [eapply persistent_full_agrees; [apply (Hagree t _ Ht), HJx |exists r; auto] |].
+    - split; [eapply persistent_full_agrees; [intros y Hy; apply (proj2 Ht), (spin_invariant_fv flag), Hy |exists r; auto] |].
       split; [|split; auto]. right; split; [split; [exact Lh |split; [exact Lb |exact Lf]] |].
-      cbn; rewrite Ht, update_same; reflexivity. }
+      cbn; rewrite (proj1 Ht); reflexivity. }
   destruct HJ as [Hheld |Hfreed].
   - apply Hfail. destruct (cell_shape _ _ _ _ _ Hheld) as (Hh & _). rewrite Wh, <- Emem, Hh; apply heap_update_same.
   - destruct (spin_free_shape _ _ _ _ _ Hfreed) as (o & a1 & a2 & a & b & Ho & [_ [[_ [Rh [Rb Rk]]] [Rm _]]] &
@@ -293,8 +306,8 @@ Proof.
       fold (resource_memory active b) in Bb, Bk.
       assert (Hzero : shared_heap whole flag = Some 0%Z).
       { rewrite Wh, <- Emem, Rh; unfold heap_override; rewrite Bh, heap_update_same; reflexivity. }
-      split; [eapply exchange_no_fault, Hzero |]. intros t whole' Hrun.
-      destruct (exchange_run _ _ _ _ _ _ _ _ _ Hzero Hrun) as (Ht & Hh & Hb & Hf).
+      split; [eapply body_no_fault; [left; reflexivity |exact Hzero] |]. intros t whole' Hrun.
+      destruct (body_run _ _ _ _ _ (or_introl eq_refl) Hzero Hrun) as (Ht & Hh & Hb & Hf).
       assert (Eo : buffers (resource_memory active a2) o = []).
       { pose proof (Rm o Bm) as E; specialize (Ab o); rewrite E in Ab; inversion Ab; auto. }
       destruct (drained_use _ _ _ _ _ o Hdrained (update_same _ _ _) Ho Eo) as (out & Mout & HIout).
@@ -316,30 +329,37 @@ Proof.
       exists local', pool'; split; [|split; [|split]].
       * rewrite Ml. split; [split |split; [|split]].
         -- intros l [[w Hw] |[j [w []]]] Hl. cbn in Hw; unfold heap_update in Hw.
-           destruct (Pos.eq_dec l flag); [|discriminate]. apply (Sd l); [apply Cd; assumption |exact Hl].
+            destruct (Pos.eq_dec l flag); [|discriminate]. apply (Sd l); [apply Cd; assumption |exact Hl].
         -- intros j [].
         -- intros l; rewrite Hh; unfold heap_update at 1. rewrite Wh, <- Emem, Rh; unfold heap_override.
-           rewrite Bh, Ah; unfold heap_override. cbn. unfold heap_update, empty_heap.
-           destruct (Pos.eq_dec l flag) as [-> |Hne]; [rewrite Hnone; reflexivity |].
-           rewrite Ch; unfold heap_update, empty_heap; destruct (Pos.eq_dec l flag); [contradiction |].
-           destruct (shared_heap (resource_memory active a2) l); reflexivity.
+            rewrite Bh, Ah; unfold heap_override. cbn. unfold heap_update, empty_heap.
+            destruct (Pos.eq_dec l flag) as [-> |Hne]; [rewrite Hnone; reflexivity |].
+            rewrite Ch; unfold heap_update, empty_heap; destruct (Pos.eq_dec l flag); [contradiction |].
+            destruct (shared_heap (resource_memory active a2) l); reflexivity.
         -- intros j; rewrite Hb, Wb, Pb; apply (interleaves_app [] (buffers (resource_memory active a2) j)).
         -- intros j; split; [intros H; exfalso; exact (Hf j H) |intros [[] |H]; exfalso; exact (Of j H)].
-      * eapply persistent_full_agrees; [apply (Hagree t _ Ht), HJx |].
+      * eapply persistent_full_agrees; [intros y Hy; apply (proj2 Ht), (spin_invariant_fv flag), Hy |].
         destruct (cell_resource active flag 1%Z pool' (ex_intro _ actor Hactor)
           (fun _ => eq_refl) (fun _ => eq_refl) (fun _ H => H) s) as (q & Eq & Hq).
         exists q; split; [exact Eq |left; exact Hq].
-      * left; split; [|cbn; rewrite Ht, update_same; reflexivity].
-        apply (proj1 (future_satisfies_agrees _ _ I s t (Hagree t _ Ht I Hx) local')), HIlocal.
+      * left; split; [|cbn; rewrite (proj1 Ht); reflexivity].
+        apply (proj1 (future_satisfies_agrees _ _ I s t (proj2 Ht) local')), HIlocal.
       * constructor; [|intros j Hj; right; exact Hj]. rewrite Ml; intros l Hl; left.
         assert (Hal : memory_domain (resource_memory active a) l).
         { apply (spatial_merge_domain _ _ _ (conj Ah (conj Ab Ak))). destruct Hl as [[[w Hw] |[j [w []]]] |Hl]; [left |right; exact Hl].
           cbn in Hw; unfold heap_update in Hw; destruct (Pos.eq_dec l flag); [apply Cd; assumption |discriminate]. }
         destruct Hal as [[w Hw] |[j [w Hw]]].
         -- left; rewrite <- Emem. unfold heap_domain; rewrite Rh; unfold heap_override.
-           destruct (shared_heap (resource_memory active b) l); [eexists; reflexivity |exists w; exact Hw].
+            destruct (shared_heap (resource_memory active b) l); [eexists; reflexivity |exists w; exact Hw].
         -- right; exists j, w; rewrite <- Emem, Rb; apply in_or_app; left; exact Hw.
 Qed.
+
+End Body.
+
+Theorem spin_attempt_derived active actor flag x I c : test_and_set flag x c ->
+  (forall y, In y (A.fv I) -> ~ In y (S.modifies c)) -> transferable active actor I ->
+  block_derivation active (spin_invariant flag I) A.Emp (sequential_block actor c) (nl_loop_invariant x I).
+Proof. intros; apply BlockAtomic, spin_body; assumption. Qed.
 
 (** ** Release *)
 Theorem release_premise active actor flag I : active actor -> exclusive active I ->
@@ -440,7 +460,10 @@ Proof. intros; apply BlockPrimitiveRule, BufferedAtomic, release_premise; assump
 
 Theorem exchange_derived active actor flag x I : transferable active actor I -> ~ In x (A.fv I) ->
   block_derivation active (spin_invariant flag I) A.Emp (exchange actor flag x) (nl_loop_invariant x I).
-Proof. intros; apply BlockAtomic, exchange_premise; assumption. Qed.
+Proof.
+  intros HI Hx; apply (spin_attempt_derived active actor flag x I (exchange_code flag x)); [apply exchange_test_and_set | |exact HI].
+  intros y Hy [<- |[]]; exact (Hx Hy).
+Qed.
 
 Lemma block_assertion_consequence active J P P' c Q' Q : assertion_derivation active P P' ->
   block_derivation active J P' c Q' -> assertion_derivation active Q' Q -> block_derivation active J P c Q.

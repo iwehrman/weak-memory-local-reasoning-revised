@@ -243,6 +243,8 @@ theories/BlockReduction.v
 theories/BlockPoolSafety.v
 theories/BlockPoolRules.v
 theories/BlockPoolCalculus.v
+theories/SequentialLogic.v
+theories/SequentialBlocks.v
 theories/SpinLock.v
 theories/SpinLockClient.v
 theories/BlockLimits.v

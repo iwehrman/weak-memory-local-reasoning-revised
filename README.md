@@ -10,7 +10,8 @@ proof unfinished. This repository finishes the job, with one caveat: the
 logic as originally stated is not sound. The mechanization shows where it
 fails, repairs it, and proves the repaired logic sound.
 
-**Start with the report: [paper/weak-memory-local-reasoning-revised.pdf](paper/weak-memory-local-reasoning-revised.pdf).** It recalls
+**Read the report as a [PDF](paper/weak-memory-local-reasoning-revised.pdf)
+or a [Kindle EPUB](paper/Weak-Memory%20Local%20Reasoning%2C%20Revisited.epub).** It recalls
 the original logic, explains what was wrong and what changed, and walks
 through example proofs. It is written for a reader who knew the
 dissertation but has forgotten the details.

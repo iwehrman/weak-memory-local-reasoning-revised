@@ -44,6 +44,12 @@ dissertation but has forgotten the details.
   rules are theorems of the second calculus, extended with a rule for short
   locked blocks. Temporal conjunction carries the argument: whoever sees the
   release sees everything written before it.
+- **Ordinary reasoning inside a locked block.** Once a locked block starts,
+  it has exactly the results and faults its body would have on a machine with
+  no buffers. For assertions that describe only memory, the block's
+  specification is derivable exactly when its body has a proof in textbook
+  sequential separation logic. A spinlock's acquire can use any block body
+  that sequentially tests and sets the flag.
 - **A use for write order.** The same calculus proves message passing with
   no lock and no fence: a reader that sees the flag sees the data. The
   proof depends on the order in which the writes reach memory. Temporal
@@ -71,7 +77,7 @@ make check
 
 `make` compiles everything listed in `_CoqProject`. `make check` also runs
 the independent kernel checker over [`theories/Audit.v`](theories/Audit.v),
-which prints the assumptions of 1,832 theorems. Every one is reported as
+which prints the assumptions of 1,895 theorems. Every one is reported as
 closed under the global context: there are no axioms and no admitted
 proofs.
 
@@ -86,7 +92,7 @@ tectonic paper/weak-memory-local-reasoning-revised.tex
 | Path | Contents |
 | --- | --- |
 | [`paper/`](paper) | The report, in LaTeX, with a built PDF. |
-| [`theories/`](theories) | The Rocq development: 248 files, about 40,000 lines. |
+| [`theories/`](theories) | The Rocq development: 250 files, about 41,000 lines. |
 | [`notes/`](notes) | Design notes. [`current-calculus.md`](notes/current-calculus.md) compares the repaired lock calculus with the dissertation rule by rule (it predates the second calculus for unlocked access, which is described in Section 9 of the report), and [`paper-theorem-index.md`](notes/paper-theorem-index.md) maps the report's claims to theorems. |
 | [`review/`](review) | The working record: checkpoint reports, review requests and responses, kept as written. |
 | [`scripts/`](scripts) | Bounded searches that were used to look for counterexamples before attempting general proofs. |
@@ -108,6 +114,7 @@ Some entry points into `theories/`:
 | Fenced Dekker | [`BufferedDekkerDerivation.v`](theories/BufferedDekkerDerivation.v), [`BufferedDekkerAdequacy.v`](theories/BufferedDekkerAdequacy.v) |
 | Unfenced message passing | [`WriteOrder.v`](theories/WriteOrder.v), [`UnfencedMessagePassing.v`](theories/UnfencedMessagePassing.v), [`UnfencedMessagePassingAdequacy.v`](theories/UnfencedMessagePassingAdequacy.v) |
 | Locked blocks run as single steps | [`BlockReduction.v`](theories/BlockReduction.v), [`BlockPoolCalculus.v`](theories/BlockPoolCalculus.v) |
+| Sequential separation logic for block bodies | [`SequentialLogic.v`](theories/SequentialLogic.v), [`SequentialBlocks.v`](theories/SequentialBlocks.v) |
 | The spinlock with a buffered release | [`SpinLock.v`](theories/SpinLock.v), [`SpinLockClient.v`](theories/SpinLockClient.v), [`BlockLimits.v`](theories/BlockLimits.v) |
 | The temporal frame rule across a release | [`TemporalFrameApart.v`](theories/TemporalFrameApart.v), [`TemporalFrameAddresses.v`](theories/TemporalFrameAddresses.v) |
 | Named locks and the mailbox | [`NamedLockRules.v`](theories/NamedLockRules.v), [`MailboxDerivation.v`](theories/MailboxDerivation.v), [`MailboxAdequacy.v`](theories/MailboxAdequacy.v) |
@@ -122,7 +129,9 @@ logic. Not covered:
   reasoning about whole critical sections;
 - allocation, recursive predicates, permissions and the other extensions
   of Chapter 5;
-- a soundness proof for the sequential logic of Chapter 3.
+- a soundness proof for the sequential logic of Chapter 3, whose assertions
+  describe buffers (the sequential logic used here for block bodies describes
+  only registers and a heap).
 
 The soundness theorem for the lock calculus assumes that the invariant comes from a restricted
 fragment and that there are at least two processors. The report explains

@@ -178,6 +178,37 @@ only the heap and its own buffer. The extended judgment is then sound and
 adequate for the original machine (\rocq{block_calculus_sound},
 \rocq{block_derivation_adequacy}).
 
+\paragraph{Reasoning inside a block.}
+A block starts when its processor's buffer is empty and the lock is free. No
+other processor's write can reach the heap until it ends. Once it starts,
+running alone, it therefore has exactly the final registers and heaps, and
+exactly the faults, that its body would have on a machine with no buffers
+(\rocq{block_run_sequential}, \rocq{block_fault_sequential}). So ordinary
+sequential separation logic is enough for the body. When $J$, $P$ and $Q$ are
+in the fragment of Section~\ref{sec:calculus},
+\[
+  \inferrule*[right=block-seq]
+    {\{ J \fsep P \}\; c\; \{ J \fsep Q \}}
+    {\bspec{J}{P}{\cblock{i}{c}}{Q}}
+\]
+where the premise is proved with the textbook rules, including the frame rule,
+and $\fsep$ there divides a plain heap (\rocq{block_ordinary}). For an active
+processor the rule also holds in reverse: if the conclusion is derivable, so
+is the premise (\rocq{block_ordinary_exact}). The fragment does two jobs. It
+keeps buffered writes out of $J$ and $P$, and it lets $Q$ pass to a thread
+with only its own completeness mark. The rule is false if $J$, $P$ or $Q$ is
+left unrestricted.
+
+The reverse direction relies on the sequential logic proving every true
+partial-correctness triple. That is completeness in the relative sense, with
+arbitrary predicates as assertions and semantic entailment between them.
+
+For assertions outside the fragment the body can still be verified
+sequentially, once for each state in which the block may start. What remains
+is to show that the final heap, together with the writes other processors
+have pending, divides into $J$ and $Q$. That step is semantic, and it is the
+same obligation that \rn{block} imposes.
+
 \paragraph{The lock rules.}
 For a lock protecting $I$, the invariant is
 \[
@@ -191,8 +222,29 @@ assertion $I \fseqri \fbar{p}$ says that $I$ holds once $p$'s earlier writes
 have reached the heap; it is the precondition in the dissertation's backward
 rule for $\cfence_p$ (Figure~\ref{fig:derived}). If an exchange reads $0$,
 that write has flushed. By the meaning of $\fseq$, everything $p$ wrote
-earlier has then flushed too, and the acquirer receives $I$. The derived
-rules are
+earlier has then flushed too, and the acquirer receives $I$.
+
+This argument divides the final memory for one invariant, and it need not be
+repeated for each block. If a body $c$ tests and sets the flag, in the sense
+that
+\[
+  \{\, l \fcell v \,\}\;\; c\;\; \{\, l \fcell 1 \conj x = v \,\}
+  \qquad\text{for } v = 0 \text{ and } v = 1
+\]
+in sequential separation logic, then
+\[
+  \bspec{\mathit{Spin}(l,I)}{\femp}{\cblock{i}{c}}
+    {(I \conj x = 0) \disj (\femp \conj x = 1)}
+\]
+provided that $c$ modifies no register in $\fv{I}$ and that $I$ can pass to a
+new owner, as explained below (\rocq{spin_attempt_derived}). The exchange is verified by
+\[
+  \{\, l \fcell v \,\}\;\; \cload{x}{l}\;\;
+  \{\, l \fcell v \conj x = v \,\}\;\; \cstore{l}{1}\;\;
+  \{\, l \fcell 1 \conj x = v \,\} ,
+\]
+and so, in much the same way, is a body that stores the $1$ only when it has
+read $0$. The derived rules for the whole lock are
 \[
   \bspec{\mathit{Spin}(l,I)}{\femp}{\mathit{acquire}_i(l,x)}{I}
   \qquad\quad
@@ -205,9 +257,13 @@ $I$, it may release instead, and the order of the buffer does the work of the
 fence. With \rn{frame-inv} the rules extend to any finite family of such
 locks, as in Section~\ref{sec:proofs}.
 
-The rules put some conditions on $I$. To release, $I \fsep I$ must be
-contradictory, as for named locks. To acquire, $I$ must still hold when the
-same memory passes to a thread that has only its own completeness mark.
+The rules have some conditions. To release, processor $i$ must be active, and
+$I \fsep I$ must be contradictory, as for named locks. To acquire, the
+register $x$ must not occur in $I$; for a family of locks, it must not occur
+in any of their invariants. Otherwise the loop could falsify $I$: if $I$ says
+that $x = 1$, it fails as soon as the lock is taken, since the loop ends with
+$x = 0$ (\rocq{acquire_needs_fresh}). Also, $I$ must still hold when the same
+memory passes to a thread that has only its own completeness mark.
 Every assertion in the fragment of Section~\ref{sec:calculus} does, but
 $\fbar{2}$, for example, does not: processor~$1$ cannot be given
 processor~$2$'s mark.
@@ -222,8 +278,10 @@ almost as in ordinary separation logic, and no execution of the whole program ab
 The extended judgment uses the lock only in blocks. It does not include the
 lock calculus of Section~\ref{sec:calculus}, whose critical sections may
 transfer ownership at $\clock$ and $\cunlock$ and use the temporal frame
-rules, and proofs from the two cannot be combined freely. The premise of
-\rn{block} is semantic, and is proved by hand for each body.
+rules, and proofs from the two cannot be combined freely. Inside a
+block the reasoning is ordinary, but when an invariant mentions buffered
+writes, dividing the final memory is a semantic argument. It has been made once
+for $\mathit{Spin}$. A different invariant of this kind would need its own.
 
 The concurrency rule has a further condition: a thread with a block on
 processor $i$ may not run beside a thread that uses processor $i$. The lock
